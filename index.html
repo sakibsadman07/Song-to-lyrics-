@@ -470,6 +470,7 @@ function frame(now){
   cam.style.transform=`translate(${Math.sin(now/5300)*1.2}%,${Math.cos(now/6700)*1}%) rotate(${Math.sin(now/9100)*.45}deg) scale(${s})`;
   grain();
   if(hasGL){beetle.visible=bugOn;if(bugOn){stepBeetle(dt,now/1000);renderer.render(scene,camera)}else renderer.clear()}
+  if(recState&&recState.paint)recState.paint();
   requestAnimationFrame(frame);
 }
 
@@ -569,62 +570,114 @@ function downloadLyrics(kind){
 
 
 /* ---------- lyric video export ---------- */
+/* ---------- smooth video recorder: draws the stage straight onto a canvas every frame ---------- */
 let recState=null;
+function paintStage(ctx,W,H){
+  const sw=stage.clientWidth,sh=stage.clientHeight,kx=W/sw,ky=H/sh;
+  const sr=stage.getBoundingClientRect(),ox0=sr.left+stage.clientLeft,oy0=sr.top+stage.clientTop;
+  const savedT=cam.style.transform,cm=getComputedStyle(cam).transform;
+  cam.style.transform='none'; // measure the un-moved layout, then re-apply the camera motion on the canvas
+  const R=el=>{const r=el.getBoundingClientRect();return{x:(r.left-ox0)*kx,y:(r.top-oy0)*ky,w:r.width*kx,h:r.height*ky}};
+  const colors=str=>str.match(/rgba?\([^)]*\)/g)||[];
+  const clear=c=>!c||c==='transparent'||/rgba\(\s*\d+,\s*\d+,\s*\d+,\s*0\s*\)/.test(c);
+  const shadows=str=>{if(!str||str==='none')return[];return str.split(/,(?![^(]*\))/).map(x=>{const c=colors(x)[0],n=x.replace(c||'','').match(/-?[\d.]+px/g)||[];return c?{c,x:parseFloat(n[0]||0),y:parseFloat(n[1]||0),b:parseFloat(n[2]||0)}:null}).filter(Boolean)};
+  const rg=document.createRange();
+  function drawText(node,cs,alpha){
+    const str=node.nodeValue;if(!str||!/\S/.test(str))return;
+    const fs=parseFloat(cs.fontSize)*kx;
+    ctx.font=`${cs.fontStyle} ${cs.fontWeight} ${fs}px ${cs.fontFamily}`;
+    ctx.textBaseline='middle';ctx.textAlign='left';
+    if('letterSpacing' in ctx)ctx.letterSpacing=cs.letterSpacing==='normal'?'0px':(parseFloat(cs.letterSpacing)*kx)+'px';
+    const sh=shadows(cs.textShadow);
+    const put=(t,x,y)=>{
+      ctx.fillStyle=cs.color;
+      for(const d of sh){ctx.save();ctx.shadowColor=d.c;ctx.shadowBlur=d.b*kx;ctx.shadowOffsetX=d.x*kx;ctx.shadowOffsetY=d.y*ky;ctx.fillText(t,x,y);ctx.restore()}
+      ctx.fillText(t,x,y);
+    };
+    let st=0,top=null,left=0,h=0;
+    const flush=end=>{if(top===null)return;const t=str.slice(st,end);if(t.trim())put(t,(left-ox0)*kx,(top-oy0+h/2)*ky);top=null};
+    for(let i=0;i<str.length;i++){
+      rg.setStart(node,i);rg.setEnd(node,i+1);
+      const r=rg.getBoundingClientRect();
+      if(!r.width){flush(i);continue}
+      if(top!==null&&Math.abs(r.top-top)>3)flush(i);
+      if(top===null){st=i;top=r.top;left=r.left;h=r.height}
+    }
+    flush(str.length);
+  }
+  function walk(el,alpha){
+    const cs=getComputedStyle(el);
+    if(cs.display==='none'||cs.visibility==='hidden')return;
+    const op=parseFloat(cs.opacity);alpha*=isNaN(op)?1:op;
+    if(alpha<.004)return;
+    ctx.save();ctx.globalAlpha=alpha;
+    if(cs.filter&&cs.filter!=='none'&&el!==codeEl){const m=cs.filter.match(/blur\(([\d.]+)px\)/);if(m)ctx.filter=`blur(${(+m[1]*kx).toFixed(2)}px)`}
+    const r=R(el);
+    if(cs.overflow!=='visible'){ctx.beginPath();ctx.rect(r.x,r.y,r.w,r.h);ctx.clip()}
+    const sd=shadows(cs.boxShadow)[0];
+    if(!clear(cs.backgroundColor)){ctx.save();if(sd){ctx.shadowColor=sd.c;ctx.shadowBlur=sd.b*kx}ctx.fillStyle=cs.backgroundColor;ctx.fillRect(r.x,r.y,r.w,r.h);ctx.restore()}
+    if(cs.backgroundImage.includes('linear-gradient')){const c=colors(cs.backgroundImage);if(c.length>1){const g=ctx.createLinearGradient(r.x,0,r.x+r.w,0);c.forEach((col,i)=>g.addColorStop(i/(c.length-1),col));ctx.fillStyle=g;ctx.fillRect(r.x,r.y,r.w,r.h)}}
+    const bw=parseFloat(cs.borderLeftWidth);
+    if(bw>0&&cs.borderLeftStyle!=='none'){ctx.fillStyle=cs.borderLeftColor;ctx.fillRect(r.x,r.y,bw*kx,r.h)}
+    for(const n of el.childNodes){
+      if(n.nodeType===3)drawText(n,cs,alpha);
+      else if(n.nodeType===1)walk(n,alpha);
+    }
+    ctx.restore();
+  }
+  try{
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.filter='none';
+    ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+    // camera (same motion as on screen)
+    ctx.save();
+    const m=cm&&cm.match(/matrix\(([^)]+)\)/);
+    if(m){const v=m[1].split(',').map(Number),ox=sw*.5*kx,oy=sh*.55*ky;ctx.translate(ox,oy);ctx.transform(v[0],v[1],v[2],v[3],v[4]*kx,v[5]*ky);ctx.translate(-ox,-oy)}
+    walk(cam,1);
+    ctx.restore();
+    // insect
+    if(hasGL&&bugOn){try{ctx.drawImage($('three'),0,0,W,H)}catch(e){}}
+    // film grain
+    ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.07;ctx.imageSmoothingEnabled=false;ctx.drawImage($('grain'),0,0,W,H);ctx.restore();
+    // vignette
+    ctx.save();ctx.translate(W/2,H/2);ctx.scale(W/2*Math.SQRT2,H/2*Math.SQRT2);
+    const vg=ctx.createRadialGradient(0,0,0,0,0,1);vg.addColorStop(.55,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.65)');
+    ctx.fillStyle=vg;ctx.fillRect(-2,-2,4,4);ctx.restore();
+    ctx.restore();
+  }finally{cam.style.transform=savedT}
+}
 $('exportVideo').onclick=async()=>{
   const btn=$('exportVideo'),status=$('exportStatus');
-  if(recState){ // stop
+  if(recState){
     status.textContent='Saving…';
     if(recState.recorder.state==='recording')recState.recorder.stop();
     return;
   }
   if(!lines.length){say('Generate the lyrics first.');status.textContent='Load a song and generate the lyrics first.';return}
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){say('Video recording is not supported by this browser.');return}
-  let raf=0,stream=null,recorder=null;
+  let stream=null,recorder=null;
   try{
-    if(!window.html2canvas){
-      status.textContent='Loading video renderer…';
-      await new Promise((resolve,reject)=>{
-        const sc=document.createElement('script');
-        sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-        sc.onload=resolve;sc.onerror=()=>reject(new Error('Could not load the video renderer. Check internet access.'));
-        document.head.appendChild(sc);
-      });
-    }
     const portrait=stage.classList.contains('port');
     const width=portrait?720:1280,height=portrait?1280:720;
     const rc=document.createElement('canvas');rc.width=width;rc.height=height;
     const ctx=rc.getContext('2d');
     ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);
-    stream=rc.captureStream(15);
+    stream=rc.captureStream(30);
     const types=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
     const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
-    recorder=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:4000000}:undefined);
+    recorder=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:5000000}:undefined);
     const chunks=[];
     recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
     const finished=new Promise((resolve,reject)=>{
       recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||'video/webm'}));
       recorder.onerror=()=>reject(new Error('The browser stopped recording unexpectedly.'));
     });
-    const drawFrame=async()=>{
-      if(recorder.state!=='recording')return;
-      try{
-        const snap=await html2canvas(stage,{backgroundColor:'#000000',scale:1,logging:false,useCORS:true,ignoreElements:el=>el.id==='three'});
-        ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);
-        const k=Math.min(width/snap.width,height/snap.height);
-        const dw=snap.width*k,dh=snap.height*k,dx=(width-dw)/2,dy=(height-dh)/2;
-        ctx.drawImage(snap,dx,dy,dw,dh);
-        if(hasGL&&bugOn){try{ctx.drawImage($('three'),dx,dy,dw,dh)}catch(e){}}
-      }catch(err){console.warn('Frame capture skipped',err)}
-      if(recorder.state==='recording')raf=setTimeout(drawFrame,0);
-    };
-    recState={recorder};
+    recState={recorder,paint:()=>{try{paintStage(ctx,width,height)}catch(e){console.warn('paint failed',e)}}};
     btn.textContent='■ Stop & Save';btn.classList.remove('p');btn.classList.add('on');
     status.textContent='● Recording… (sound ছাড়া) থামাতে Stop & Save চাপো।';
+    recState.paint();
     recorder.start(500);
-    drawFrame();
     if(!playing())toggle();
     const blob=await finished;
-    clearTimeout(raf);
     stream.getTracks().forEach(t=>t.stop());
     const ext=(recorder.mimeType||'').includes('mp4')?'mp4':'webm';
     const url=URL.createObjectURL(blob),a=document.createElement('a');
@@ -634,7 +687,6 @@ $('exportVideo').onclick=async()=>{
     status.textContent='Done: '+ext.toUpperCase()+' video downloaded.';
     say('Lyrics video downloaded as '+ext.toUpperCase()+'.');
   }catch(err){
-    clearTimeout(raf);
     if(recorder&&recorder.state==='recording')recorder.stop();
     if(stream)stream.getTracks().forEach(t=>t.stop());
     status.textContent=err.message||'Video export failed.';
