@@ -34,9 +34,23 @@ main{display:grid;place-items:center;padding:12px;min-height:0;min-width:0;backg
 #stage:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border:0}
 #cam{position:absolute;inset:0;will-change:transform;transform-origin:50% 55%}
 #code{position:absolute;left:7%;right:7%;top:6%;bottom:36%;display:flex;flex-direction:column;justify-content:flex-end;gap:.35em;overflow:hidden;filter:blur(.35px)}
-.l{display:flex;gap:1.4em;white-space:pre-wrap;word-break:break-word;color:#f1f1f1;transition:filter .6s,opacity .6s;animation:in .55s cubic-bezier(.2,.8,.2,1)}
+.l{display:flex;gap:1.4em;white-space:pre-wrap;word-break:break-word;color:#f1f1f1;transition:filter .6s,opacity .6s,background .3s,color .3s;animation:in .55s cubic-bezier(.2,.8,.2,1)}
 .l i{font-style:normal;color:#4b4b50;min-width:2.6em;text-align:right;flex:none}
 .l.cur{text-shadow:0 0 .6em rgba(255,70,60,.55),0 0 1.6em rgba(255,60,40,.25)}
+/* Four selectable lyric presentation styles */
+#stage.style-karaoke #code{left:9%;right:9%;top:12%;bottom:30%;justify-content:center;gap:.7em}
+#stage.style-karaoke .l{font-size:1.12em;opacity:.34!important;filter:none!important}
+#stage.style-karaoke .l.cur{opacity:1!important;color:#fff;background:linear-gradient(90deg,rgba(255,59,59,.22),rgba(255,210,63,.10));border-left:3px solid var(--red);padding:.28em .5em;text-shadow:0 0 18px rgba(255,60,60,.5)}
+#stage.style-karaoke .l.cur span span{color:var(--yel)}
+#stage.style-center #code{left:8%;right:8%;top:12%;bottom:25%;justify-content:center;align-items:center;gap:.6em;text-align:center}
+#stage.style-center .l{justify-content:center;width:100%;font-size:1.05em;letter-spacing:.02em}
+#stage.style-center .l i{display:none}
+#stage.style-center .l.cur{color:var(--yel);text-shadow:0 0 22px rgba(255,210,63,.45);transform:scale(1.035)}
+#stage.style-minimal #code{left:12%;right:12%;top:15%;bottom:25%;justify-content:center;gap:.9em;filter:none}
+#stage.style-minimal .l{font-family:Arial,sans-serif;font-weight:600;letter-spacing:.015em;font-size:1.12em}
+#stage.style-minimal .l i{display:none}
+#stage.style-minimal .l.cur{color:#fff;text-shadow:0 2px 24px rgba(255,255,255,.35)}
+#stage.style-minimal .l:not(.cur){opacity:.2!important;filter:none!important}
 @keyframes in{from{opacity:0;transform:translateY(.9em) scale(.98);filter:blur(5px)}}
 .k{color:var(--red)}.s{color:var(--yel)}.v{color:#f4f4f4}.o{color:#8a8a90}.c{color:#6b6b72}.y{color:var(--yel)}
 .cu{display:inline-block;width:.55em;height:1.05em;background:var(--red);vertical-align:-.15em;margin-left:1px;box-shadow:0 0 .7em var(--red);animation:bl 1s steps(1) infinite}
@@ -65,6 +79,8 @@ main{display:grid;place-items:center;padding:12px;min-height:0;min-width:0;backg
   <div class="row"><button id="play">▶ Play</button><button id="gen" class="p">Load URL</button></div>
   <div class="row"><button id="retry">↻ Retry Lyrics</button><button id="manual">Manual Lyrics</button></div>
   <div class="row"><button id="compile">Generate Timed Lyrics</button></div>
+  <div><label>Lyrics display style</label><select id="styleSelect" style="width:100%;background:#000;color:var(--ink);border:1px solid var(--line);padding:8px;font:inherit;border-radius:3px"><option value="code">01 · Cinematic Code</option><option value="karaoke">02 · Karaoke Highlight</option><option value="center">03 · Center Stage</option><option value="minimal">04 · Minimal Focus</option></select></div>
+  <div class="row"><button id="downloadTxt">↓ Download TXT</button><button id="downloadLrc">↓ Download LRC</button></div>
   <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
   <div><label>Lyrics — synced LRC or manually timestamped lines: [0:12.5] text</label>
   <textarea id="lyr" spellcheck="false" placeholder="Lyrics will appear here automatically. For manual timing, add timestamps such as [0:12.5] before each line."></textarea></div>
@@ -512,6 +528,38 @@ $('clr').onclick=()=>{
   say('Timestamps cleared. Add them manually to synchronize.');
 };
 $('gen').insertAdjacentHTML('afterend','');
+
+function setDisplayStyle(style){
+  const allowed=['code','karaoke','center','minimal'];
+  const chosen=allowed.includes(style)?style:'code';
+  stage.classList.remove('style-karaoke','style-center','style-minimal');
+  if(chosen!=='code')stage.classList.add('style-'+chosen);
+  $('styleSelect').value=chosen;
+  try{localStorage.setItem('codeLyricsStyle',chosen)}catch(e){}
+}
+$('styleSelect').onchange=e=>setDisplayStyle(e.target.value);
+try{setDisplayStyle(localStorage.getItem('codeLyricsStyle')||'code')}catch(e){setDisplayStyle('code')}
+
+function downloadLyrics(kind){
+  const raw=$('lyr').value.trim();
+  if(!raw){say('No lyrics to download yet. Load a song or paste lyrics first.');return}
+  let content=raw,ext=kind;
+  if(kind==='txt'){
+    content=raw.split(/\r?\n/).map(line=>line.replace(/^\s*(?:\[\d{1,3}:\d{1,2}(?:\.\d{1,3})?\])+\s*/, '')).join('\n');
+  }else{
+    const hasTimestamp=/^\s*\[\d{1,3}:\d{1,2}(?:\.\d{1,3})?\]/m.test(raw);
+    if(!hasTimestamp){say('This lyric text has no timestamps. Download it as TXT, or add timestamps before exporting LRC.');return}
+  }
+  const base=(detectedSong?.track||detectedSong?.title||'song-lyrics').replace(/[^a-z0-9-_ ]/gi,'').trim().replace(/\s+/g,'-').slice(0,60)||'song-lyrics';
+  const blob=new Blob([content+'\n'],{type:'text/plain;charset=utf-8'});
+  const href=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=href;a.download=base+'.'+ext;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(href),1000);
+  say('Downloaded '+base+'.'+ext);
+}
+$('downloadTxt').onclick=()=>downloadLyrics('txt');
+$('downloadLrc').onclick=()=>downloadLyrics('lrc');
+
 $('lyr').addEventListener('input',()=>{if(manualMode)setAutoStatus('Manual Lyrics edited — timestamps have not been verified yet.')});
 addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();toggle()}});
 initBeetle();resize();setAutoStatus('waiting for a YouTube song');requestAnimationFrame(frame);
