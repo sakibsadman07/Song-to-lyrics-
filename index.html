@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code Lyrics — cinematic coding-style lyric video</title>
+<style>
+:root{--bg:#000;--panel:#0b0b0c;--line:#232326;--ink:#e8e8e8;--mute:#77777d;--red:#ff3b3b;--yel:#ffd23f}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#050505;color:var(--ink);font:13px/1.4 "JetBrains Mono","Fira Code",ui-monospace,Menlo,Consolas,monospace;display:grid;grid-template-columns:350px 1fr;overflow:hidden}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+h1{font-size:15px;font-weight:700;color:var(--red)}h1 span{color:var(--mute);font-weight:400}
+label{color:var(--mute);font-size:11px;display:block;margin-bottom:3px}
+input[type=text],textarea{width:100%;background:#000;border:1px solid var(--line);color:var(--ink);padding:8px;font:inherit;border-radius:3px}
+textarea{height:210px;resize:vertical;line-height:1.5}
+input:focus,textarea:focus,button:focus-visible{outline:1px solid var(--red)}
+button{background:#151517;color:var(--ink);border:1px solid var(--line);padding:7px 10px;font:inherit;cursor:pointer;border-radius:3px}
+button:hover{border-color:var(--red)}button.p{background:var(--red);color:#000;border-color:var(--red);font-weight:700}
+button.on{border-color:var(--yel);color:var(--yel)}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+input[type=range]{width:100%;accent-color:var(--red)}
+#yt{width:100%;aspect-ratio:16/9;background:#000;border:1px solid var(--line)}#yt iframe{width:100%;height:100%}
+#title{color:var(--yel);font-size:12px;min-height:16px;word-break:break-word}
+#msg{color:var(--mute);font-size:11px;min-height:15px}
+main{display:grid;place-items:center;padding:12px;min-height:0;min-width:0;background:#020202}
+#stage{position:relative;background:#000;overflow:hidden;border:1px solid #1a1a1c;container-type:size;cursor:pointer}
+#stage.land{aspect-ratio:16/9;width:min(100%,calc((100vh - 24px)*1.7778))}
+#stage.port{aspect-ratio:9/16;height:min(calc(100vh - 24px),calc((100vw - 400px)*1.7778))}
+#stage:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border:0}
+#cam{position:absolute;inset:0;will-change:transform;transform-origin:50% 55%}
+#code{position:absolute;left:7%;right:7%;top:6%;bottom:36%;display:flex;flex-direction:column;justify-content:flex-end;gap:.35em;overflow:hidden;filter:blur(.35px)}
+.l{display:flex;gap:1.4em;white-space:pre-wrap;word-break:break-word;color:#f1f1f1;transition:filter .6s,opacity .6s;animation:in .55s cubic-bezier(.2,.8,.2,1)}
+.l i{font-style:normal;color:#4b4b50;min-width:2.6em;text-align:right;flex:none}
+.l.cur{text-shadow:0 0 .6em rgba(255,70,60,.55),0 0 1.6em rgba(255,60,40,.25)}
+@keyframes in{from{opacity:0;transform:translateY(.9em) scale(.98);filter:blur(5px)}}
+.k{color:var(--red)}.s{color:var(--yel)}.v{color:#f4f4f4}.o{color:#8a8a90}.c{color:#6b6b72}.y{color:var(--yel)}
+.cu{display:inline-block;width:.55em;height:1.05em;background:var(--red);vertical-align:-.15em;margin-left:1px;box-shadow:0 0 .7em var(--red);animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+#hud{position:absolute;left:4%;top:3%;color:#55555b;font-size:.8em}
+#three,#grain,#vig{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#grain{mix-blend-mode:screen;opacity:.16;image-rendering:pixelated}
+#vig{background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.65) 100%)}
+@media(max-width:800px){body{grid-template-columns:1fr;overflow:auto;height:auto}main{padding:8px}#stage.land{width:100%}#stage.port{height:80vh}aside{border-right:0}}
+@media(prefers-reduced-motion:reduce){.l{animation:none}}
+</style>
+</head>
+<body>
+<aside>
+  <h1>code_lyrics<span>.render()</span></h1>
+  <div><label>YouTube URL</label><input id="url" type="text" placeholder="https://www.youtube.com/watch?v=..."></div>
+  <div id="yt"></div>
+  <div id="title">// no song loaded</div>
+  <div class="row"><button id="play">▶ Play</button><button id="gen" class="p">Generate</button></div>
+  <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
+  <div><label>Lyrics — one per line. Optional timestamps: [0:12.5] text</label>
+  <textarea id="lyr" spellcheck="false">[0:02] Last summer, I remember you
+[0:06] Running through the golden light
+[0:10] Every heartbeat counted down
+[0:14] And I never said goodbye
+[0:18] Now the silence writes in red
+[0:22] Lines of code I can't undo
+[0:26] Still I'm typing your name</textarea></div>
+  <div class="row"><button id="stamp" title="Stamp current time onto the line where your cursor is, then jump to the next line">⏱ Stamp line</button><button id="clr">Clear stamps</button></div>
+  <div><label>Typing speed: <b id="vSp">30</b> chars/s</label><input id="sp" type="range" min="8" max="90" value="30"></div>
+  <div><label>Font size: <b id="vFs">22</b></label><input id="fs" type="range" min="12" max="44" value="22"></div>
+  <div class="row"><button id="bug" class="on">🪲 Insect ON</button><button id="fsb">⛶ Fullscreen</button></div>
+  <div class="row"><button id="rl" class="on">16:9</button><button id="rp">9:16</button></div>
+  <div id="msg">No video? Press Play to run the preview with a built-in clock.</div>
+</aside>
+<main>
+  <div id="stage" class="land">
+    <div id="cam"><div id="hud"></div><div id="code"></div></div>
+    <canvas id="three"></canvas>
+    <canvas id="grain" width="200" height="200"></canvas>
+    <div id="vig"></div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const stage=$('stage'),codeEl=$('code'),cam=$('cam');
+let player=null,ready=false,lines=[],cur=-1,T=0,virt={on:false},bugOn=true,fsz=22,speed=30,pulse=0,dragging=false,dur=0;
+
+/* ---------- helpers ---------- */
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const fmt=t=>{const m=Math.floor(t/60),s=(t%60).toFixed(1).padStart(4,'0');return `[${m}:${s}]`};
+const say=m=>$('msg').textContent=m;
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------- lyrics -> timed code lines ---------- */
+function parseLyrics(){
+  const raw=$('lyr').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const re=/^\[?(\d+):(\d{1,2}(?:\.\d+)?)\]?\s+(.*)$/;
+  let L=raw.map(r=>{const m=r.match(re);return m?{t:+m[1]*60+ +m[2],text:m[3]}:{t:null,text:r.replace(/^\[[^\]]*\]\s*/,'')}});
+  const known=L.filter(x=>x.t!==null);
+  if(!known.length){const d=(dur||L.length*4+8)-4;L.forEach((x,i)=>x.t=2+i*(d/Math.max(1,L.length)))}
+  else{
+    let i=0;
+    while(i<L.length){
+      if(L[i].t!==null){i++;continue}
+      let a=i-1,b=i;while(b<L.length&&L[b].t===null)b++;
+      const t0=a>=0?L[a].t:0,t1=b<L.length?L[b].t:t0+(b-i+1)*4,n=b-i+(a>=0?1:0);
+      for(let k=i;k<b;k++)L[k].t=t0+(t1-t0)*((k-i+(a>=0?1:0))/(n||1)) ;
+      i=b;
+    }
+  }
+  L.sort((a,b)=>a.t-b.t);return L;
+}
+function build(){
+  const L=parseLyrics(),r=rng(L.length*97+13);let ln=1;
+  const depth=[0,1,2,2,1,0];
+  lines=L.map((x,i)=>{
+    const t=x.text.replace(/"/g,"'"),nm=(t.match(/[a-z]+/i)||['x'])[0].toLowerCase(),q='"'+t+'"';
+    const tp=[
+      [['k','const '],['v',nm],['o',' = '],['s',q],['o',';']],
+      [['v','remember'],['o','('],['s',q],['o',');']],
+      [['k','if '],['o','('],['v','love'],['o',' === '],['y','true'],['o',') '],['v','say'],['o','('],['s',q],['o',');']],
+      [['c','// '+t]],
+      [['k','return '],['s',q],['o',';']],
+      [['k','await '],['v','heart'],['o','.'],['v','feel'],['o','('],['s',q],['o',') }']]
+    ][(i+Math.floor(r()*3))%6];
+    ln+=1+Math.floor(r()*3);
+    return{t:x.t,segs:tp,len:tp.reduce((a,s)=>a+s[1].length,0),d:depth[i%6],n:String(ln).padStart(2,'0')};
+  });
+  Object.keys(els).forEach(k=>{els[k].remove();delete els[k]});cur=-1;
+}
+
+/* ---------- YouTube ---------- */
+const vid=u=>{const m=u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:/^[\w-]{11}$/.test(u.trim())?u.trim():null};
+function loadYT(cb){
+  if(window.YT&&YT.Player)return cb();
+  window.onYouTubeIframeAPIReady=cb;
+  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';
+  s.onerror=()=>say('Could not load the YouTube API (offline?). Using the built-in clock.');
+  document.head.appendChild(s);
+}
+function loadVideo(id){
+  loadYT(()=>{
+    if(player&&ready){player.loadVideoById(id);return}
+    ready=false;
+    player=new YT.Player('yt',{videoId:id,playerVars:{playsinline:1,rel:0,modestbranding:1},events:{
+      onReady:()=>{ready=true;virt.on=false;updTitle();say('Player ready. Press Play.')},
+      onStateChange:()=>{updTitle();dur=player.getDuration()||dur;$('play').textContent=player.getPlayerState()===1?'❚❚ Pause':'▶ Play'},
+      onError:e=>say('YouTube error '+e.data+': this video may block embedding.')}});
+  });
+}
+function updTitle(){try{const t=player.getVideoData().title;if(t){$('title').textContent='// '+t;$('hud').textContent='// '+t}}catch(e){}}
+const playing=()=>ready?player.getPlayerState()===1:virt.on;
+function toggle(){
+  if(ready){playing()?player.pauseVideo():player.playVideo()}
+  else{virt.on=!virt.on;$('play').textContent=virt.on?'❚❚ Pause':'▶ Play'}
+}
+function seekTo(t){if(ready)player.seekTo(t,true);else T=t}
+
+/* ---------- code view ---------- */
+const els={};
+function segHtml(l,k,cursor){
+  let out='',left=k;
+  for(const[c,s]of l.segs){if(left<=0)break;const p=s.slice(0,left);left-=p.length;out+=`<span class="${c}">${esc(p)}</span>`}
+  return out+(cursor?'<span class="cu"></span>':'');
+}
+function renderCode(){
+  let i=-1;for(let j=0;j<lines.length;j++){if(lines[j].t<=T)i=j;else break}
+  if(i!==cur){if(i>cur)pulse=1;cur=i}
+  const lo=Math.max(0,cur-8),hi=Math.max(cur,0);
+  for(const k in els)if(k<lo||k>hi||cur<0){els[k].remove();delete els[k]}
+  if(cur<0){
+    let e=els.p;if(!e){e=els.p=document.createElement('div');e.className='l cur';e.innerHTML='<i>01</i><span><span class="c">// waiting for first line</span><span class="cu"></span></span>';codeEl.appendChild(e)}
+    return;
+  }
+  if(els.p){els.p.remove();delete els.p}
+  for(let j=lo;j<=hi;j++){
+    const l=lines[j];let e=els[j];
+    if(!e){e=els[j]=document.createElement('div');e.innerHTML=`<i>${l.n}</i><span style="padding-left:${l.d*2}ch"></span>`;e._s=e.lastChild;e._k=-1;
+      const after=els[j+1];codeEl.appendChild(e);[...codeEl.children].sort((a,b)=>+a.dataset.i-+b.dataset.i);e.dataset.i=j;
+      [...codeEl.children].sort((a,b)=>a.dataset.i-b.dataset.i).forEach(c=>codeEl.appendChild(c))}
+    const age=cur-j;let k=l.len;
+    if(age===0){
+      const nx=lines[j+1],d=Math.min(nx?nx.t-l.t:7,12),cps=Math.max(speed,l.len/(d*.75));
+      k=Math.min(l.len,Math.floor((T-l.t)*cps));
+    }
+    const key=k+'|'+(age===0);
+    if(e._k!==key){e._k=key;e._s.innerHTML=segHtml(l,k,age===0)}
+    e.className='l'+(age===0?' cur':'');
+    e.style.filter=age?`blur(${(age*.9).toFixed(1)}px)`:'none';
+    e.style.opacity=age?Math.max(.08,1-age*.13):1;
+  }
+}
+
+/* ---------- grain ---------- */
+const gc=$('grain'),gx=gc.getContext('2d'),gd=gx.createImageData(200,200);let gf=0;
+function grain(){if(gf++%2)return;const d=gd.data;for(let i=0;i<d.length;i+=4){const v=Math.random()*255|0;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}gx.putImageData(gd,0,0)}
+
+/* ---------- 3D beetle ---------- */
+let renderer,scene,camera,beetle,legs=[],bp={x:-5,y:-2},th=0,tg={x:0,y:0},ph=0,spd=1,glowL,hasGL=false;
+function initBeetle(){
+  if(!window.THREE)return;
+  try{
+    renderer=new THREE.WebGLRenderer({canvas:$('three'),alpha:true,antialias:true});
+    renderer.shadowMap.enabled=true;renderer.setClearColor(0,0);
+    scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(40,16/9,.1,50);camera.position.z=10;
+    scene.add(new THREE.AmbientLight(0x887777,.7));
+    const dl=new THREE.DirectionalLight(0xffeedd,1.1);dl.position.set(-3,4,6);dl.castShadow=true;
+    Object.assign(dl.shadow.camera,{left:-9,right:9,top:6,bottom:-6,near:1,far:20});dl.shadow.mapSize.set(1024,1024);scene.add(dl);
+    const pl=new THREE.Mesh(new THREE.PlaneGeometry(60,40),new THREE.ShadowMaterial({opacity:.55}));pl.position.z=-.3;pl.receiveShadow=true;scene.add(pl);
+    const shell=new THREE.MeshStandardMaterial({color:0x1b100e,metalness:.75,roughness:.28});
+    const dark=new THREE.MeshStandardMaterial({color:0x0b0707,metalness:.5,roughness:.4});
+    const red=new THREE.MeshBasicMaterial({color:0xff2a1a});
+    beetle=new THREE.Group();
+    const add=(g,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;beetle.add(o);return o};
+    const S=new THREE.SphereGeometry(.5,28,18);
+    add(S,shell,-.1,0,.05,1.1,.8,.55);                 // elytra
+    add(new THREE.BoxGeometry(1,.012,.02),dark,-.1,0,.3,1,1,1).scale.set(1,1,1); // seam
+    add(S,dark,.5,0,.05,.45,.62,.4);                    // pronotum
+    add(S,dark,.86,0,.02,.25,.4,.28);                   // head
+    for(let i=0;i<7;i++){                               // red glowing dots
+      const x=-.55+(i%4)*.3,y=(i<4?.18:-.18)*(i===3?0:1)+((i%2)?.05:-.05),u=(x+.1)/.55,w=y/.4,z=.05+.275*Math.sqrt(Math.max(0,1-u*u-w*w));
+      add(new THREE.SphereGeometry(.04,10,8),red,x,y*1.6,z,1,1,1);
+    }
+    glowL=new THREE.PointLight(0xff2010,1.3,2.2);glowL.position.set(0,0,.5);beetle.add(glowL);
+    const cyl=new THREE.CylinderGeometry(.022,.016,.5,6);
+    [[.55,.45],[.1,0],[-.3,-.45]].forEach(([x,b],i)=>[1,-1].forEach((sd,j)=>{
+      const g=new THREE.Group();g.position.set(x,sd*.3,0);
+      const m=new THREE.Mesh(cyl,dark);m.position.y=sd*.25;m.castShadow=true;g.add(m);beetle.add(g);
+      legs.push({g,sd,b:b*sd*-1+(i===1?0:0),ph:(i+j)%2?Math.PI:0});
+    }));
+    [1,-1].forEach(sd=>{const a=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.3,5),dark);a.position.set(1.08,sd*.14,.02);a.rotation.z=sd*-.6+Math.PI/2*0;a.rotation.z=Math.PI/2-sd*.4;beetle.add(a)});
+    beetle.scale.setScalar(.5);scene.add(beetle);hasGL=true;pick();
+  }catch(e){hasGL=false;say('WebGL unavailable — insect disabled.')}
+}
+function pick(){
+  const hh=3.64,hw=hh*camera.aspect;
+  if(Math.random()<.28)tg={x:(Math.random()*1.4-.7)*hw,y:(Math.random()-.5)*hh};  // cross the lyrics
+  else{const side=Math.random()<.5;tg=side?{x:(Math.random()<.5?-1:1)*hw*(.8+Math.random()*.2),y:(Math.random()*2-1)*hh}:{x:(Math.random()*2-1)*hw,y:(Math.random()<.6?-1:1)*hh*(.7+Math.random()*.3)}}
+  spd=.7+Math.random()*.9;
+}
+function stepBeetle(dt,t){
+  const dx=tg.x-bp.x,dy=tg.y-bp.y;if(Math.hypot(dx,dy)<.35)pick();
+  const diff=Math.atan2(Math.sin(Math.atan2(dy,dx)-th),Math.cos(Math.atan2(dy,dx)-th));
+  th+=diff*Math.min(1,dt*2.2);const sp=spd*(1-Math.min(.55,Math.abs(diff)*.35));
+  bp.x+=Math.cos(th)*sp*dt;bp.y+=Math.sin(th)*sp*dt;ph+=sp*dt*10;
+  beetle.position.set(bp.x,bp.y,.25+Math.sin(t*3)*.02);beetle.rotation.z=th;beetle.rotation.x=Math.sin(ph*.5)*.04;
+  legs.forEach(l=>l.g.rotation.z=l.b+Math.sin(ph+l.ph)*.5*l.sd*-1);
+  glowL.intensity=1.1+Math.sin(t*4)*.4;
+}
+
+/* ---------- layout ---------- */
+function resize(){
+  const w=stage.clientWidth,h=stage.clientHeight;
+  codeEl.style.fontSize=(fsz*w/(h>w?420:900)*(h>w?1.15:1)).toFixed(1)+'px';
+  $('hud').style.fontSize=codeEl.style.fontSize;
+  cam.style.fontSize=codeEl.style.fontSize;
+  if(hasGL){renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+}
+new ResizeObserver(resize).observe(stage);
+
+/* ---------- main loop ---------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(ready){try{T=player.getCurrentTime();dur=player.getDuration()||dur}catch(e){}}
+  else if(virt.on){T+=dt;const end=(lines.length?lines[lines.length-1].t:0)+8;if(T>end)T=0}
+  renderCode();
+  if(!dragging){const mx=dur||(lines.length?lines[lines.length-1].t+8:60);$('seek').max=mx;$('seek').value=T}
+  pulse*=.93;
+  const s=1.05+.025*Math.sin(now/4200)+pulse*.025;
+  cam.style.transform=`translate(${Math.sin(now/5300)*1.2}%,${Math.cos(now/6700)*1}%) rotate(${Math.sin(now/9100)*.45}deg) scale(${s})`;
+  grain();
+  if(hasGL){beetle.visible=bugOn;if(bugOn){stepBeetle(dt,now/1000);renderer.render(scene,camera)}else renderer.clear()}
+  requestAnimationFrame(frame);
+}
+
+/* ---------- UI ---------- */
+$('gen').onclick=()=>{
+  const u=$('url').value.trim();
+  if(u){const id=vid(u);if(id){loadVideo(id);say('Loading video…')}else say('That does not look like a YouTube URL.')}
+  build();T=0;if(ready)player.seekTo(0,true);say($('msg').textContent+' Lyrics compiled: '+lines.length+' lines.');
+};
+$('play').onclick=toggle;
+stage.onclick=toggle;
+$('seek').oninput=e=>{dragging=true;T=+e.target.value};
+$('seek').onchange=e=>{seekTo(+e.target.value);dragging=false};
+$('sp').oninput=e=>{speed=+e.target.value;$('vSp').textContent=speed};
+$('fs').oninput=e=>{fsz=+e.target.value;$('vFs').textContent=fsz;resize()};
+$('bug').onclick=e=>{bugOn=!bugOn;e.target.textContent='🪲 Insect '+(bugOn?'ON':'OFF');e.target.classList.toggle('on',bugOn)};
+$('fsb').onclick=()=>stage.requestFullscreen&&stage.requestFullscreen();
+const ratio=p=>{stage.className=p?'port':'land';$('rp').classList.toggle('on',p);$('rl').classList.toggle('on',!p);resize()};
+$('rl').onclick=()=>ratio(0);$('rp').onclick=()=>ratio(1);
+$('stamp').onclick=()=>{
+  const ta=$('lyr'),v=ta.value,pos=ta.selectionStart,a=v.lastIndexOf('\n',pos-1)+1;
+  let b=v.indexOf('\n',pos);if(b<0)b=v.length;
+  const row=v.slice(a,b).replace(/^\s*\[[^\]]*\]\s*/,''),nl=fmt(T)+' '+row;
+  ta.value=v.slice(0,a)+nl+v.slice(b);
+  const np=Math.min(ta.value.length,a+nl.length+1);ta.focus();ta.setSelectionRange(np,np);
+  build();
+};
+$('clr').onclick=()=>{$('lyr').value=$('lyr').value.split('\n').map(r=>r.replace(/^\s*\[[^\]]*\]\s*/,'')).join('\n');build()};
+addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();toggle()}});
+
+initBeetle();build();resize();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
