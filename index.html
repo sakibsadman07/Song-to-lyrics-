@@ -20,6 +20,7 @@ button:hover{border-color:var(--red)}button:disabled{opacity:.45;cursor:wait}but
 button.on{border-color:var(--yel);color:var(--yel)}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
 input[type=range]{width:100%;accent-color:var(--red)}
+input.num{width:70px;background:#000;border:1px solid var(--line);color:var(--yel);padding:3px 6px;font:inherit;border-radius:3px;text-align:center}
 #yt{width:100%;aspect-ratio:16/9;background:#000;border:1px solid var(--line)}#yt iframe{width:100%;height:100%}
 #title{color:var(--yel);font-size:12px;min-height:16px;word-break:break-word}
 #msg{color:var(--mute);font-size:11px;min-height:15px}
@@ -59,7 +60,7 @@ main{display:grid;place-items:center;padding:12px;min-height:0;min-width:0;backg
 #three,#grain,#vig{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #grain{mix-blend-mode:screen;opacity:.07;image-rendering:pixelated}
 #vig{background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.65) 100%)}
-@media(max-width:800px){body{grid-template-columns:1fr;overflow:auto;height:auto}main{padding:8px}#stage.land{width:100%}#stage.port{height:80vh}aside{border-right:0}}
+@media(max-width:800px){#lyr{width:50%}body{grid-template-columns:1fr;overflow:auto;height:auto}main{padding:8px}#stage.land{width:100%}#stage.port{height:80vh}aside{border-right:0}}
 @media(prefers-reduced-motion:reduce){.l{animation:none}}
 </style>
 </head>
@@ -80,19 +81,18 @@ main{display:grid;place-items:center;padding:12px;min-height:0;min-width:0;backg
   <div class="row"><button id="retry">↻ Retry Lyrics</button><button id="manual">Manual Lyrics</button></div>
   <div class="row"><button id="compile">Generate Timed Lyrics</button></div>
   <div><label>Lyrics display style</label><select id="styleSelect" style="width:100%;background:#000;color:var(--ink);border:1px solid var(--line);padding:8px;font:inherit;border-radius:3px"><option value="code">01 · Cinematic Code</option><option value="karaoke">02 · Karaoke Highlight</option><option value="center">03 · Center Stage</option><option value="minimal">04 · Minimal Focus</option></select></div>
-  <div class="row"><button id="downloadTxt">↓ Download TXT</button><button id="downloadLrc">↓ Download LRC</button></div>
   <div>
     <label>Audio file for video export (use audio you own or have permission to use)</label>
-    <input id="audioFile" type="file" accept="audio/*" style="width:100%;color:var(--mute);font:inherit">
+    <input id="audioFile" type="file" accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" style="width:100%;color:var(--mute);font:inherit">
   </div>
   <div class="row"><button id="exportVideo" class="p">● Export Video</button></div>
-  <div id="exportStatus" style="color:var(--mute);font-size:11px">Choose an audio file, then export the lyric animation with sound.</div>
+  <div id="exportStatus" style="color:var(--mute);font-size:11px">Audio file na dile Export Video e click korle YouTube gaan chalu hoye sound shoho record hobe (speaker e sound rekhe, mic permission Allow koro).</div>
   <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
   <div><label>Lyrics — synced LRC or manually timestamped lines: [0:12.5] text</label>
   <textarea id="lyr" spellcheck="false" placeholder="Lyrics will appear here automatically. For manual timing, add timestamps such as [0:12.5] before each line."></textarea></div>
   <div class="row"><button id="stamp" title="Stamp current time onto the line where your cursor is, then jump to the next line">⏱ Stamp line</button><button id="clr">Clear stamps</button></div>
-  <div><label>Typing speed: <b id="vSp">30</b> chars/s</label><input id="sp" type="range" min="8" max="90" value="30"></div>
-  <div><label>Font size: <b id="vFs">22</b></label><input id="fs" type="range" min="12" max="44" value="22"></div>
+  <div><label>Typing speed: <input id="vSp" class="num" type="number" inputmode="numeric" min="8" max="90" value="30"> chars/s</label><input id="sp" type="range" min="8" max="90" value="30"></div>
+  <div><label>Font size: <input id="vFs" class="num" type="number" inputmode="numeric" min="12" max="44" value="22"></label><input id="fs" type="range" min="12" max="44" value="22"></div>
   <div class="row"><button id="bug" class="on">🪲 Insect ON</button><button id="fsb">⛶ Fullscreen</button></div>
   <div class="row"><button id="rl" class="on">16:9</button><button id="rp">9:16</button></div>
   <div id="msg">Paste a YouTube URL and press Play. Lyrics are fetched automatically when available.</div>
@@ -513,8 +513,13 @@ $('cancelConfirm').onclick=()=>{$('artistConfirm').hidden=true;setAutoStatus('Wa
 $('stage').onclick=toggle;
 $('seek').oninput=e=>{dragging=true;T=+e.target.value};
 $('seek').onchange=e=>{seekTo(+e.target.value);dragging=false};
-$('sp').oninput=e=>{speed=+e.target.value;$('vSp').textContent=speed};
-$('fs').oninput=e=>{fsz=+e.target.value;$('vFs').textContent=fsz;resize()};
+const bindNum=(rng,num,min,max,apply)=>{
+  rng.oninput=()=>{num.value=rng.value;apply(+rng.value)};
+  num.oninput=()=>{const v=parseInt(num.value,10);if(isNaN(v)||v<min||v>max)return;rng.value=v;apply(v)};
+  num.onchange=()=>{let v=parseInt(num.value,10);if(isNaN(v))v=+rng.value;v=Math.max(min,Math.min(max,v));num.value=v;rng.value=v;apply(v)};
+};
+bindNum($('sp'),$('vSp'),8,90,v=>{speed=v});
+bindNum($('fs'),$('vFs'),12,44,v=>{fsz=v;resize()});
 $('bug').onclick=e=>{bugOn=!bugOn;e.target.textContent='🪲 Insect '+(bugOn?'ON':'OFF');e.target.classList.toggle('on',bugOn)};
 $('fsb').onclick=()=>stage.requestFullscreen&&stage.requestFullscreen();
 const ratio=p=>{stage.className=p?'port':'land';$('rp').classList.toggle('on',p);$('rl').classList.toggle('on',!p);resize()};
@@ -566,8 +571,6 @@ function downloadLyrics(kind){
   say('Downloaded '+base+'.'+ext);
 }
 
-$('downloadTxt').onclick=()=>downloadLyrics('txt');
-$('downloadLrc').onclick=()=>downloadLyrics('lrc');
 
 /* ---------- lyric video export ---------- */
 let chosenAudioURL=null,chosenAudioName='song';
@@ -580,7 +583,8 @@ $('audioFile').addEventListener('change',e=>{
   $('exportStatus').textContent='Audio ready: '+file.name;
 });
 $('exportVideo').onclick=async()=>{
-  if(!chosenAudioURL){say('Choose an audio file first.');$('exportStatus').textContent='Select an audio file before exporting.';return}
+  const liveMode=!chosenAudioURL;
+  if(liveMode&&!ready){say('Load a YouTube video first (or choose an audio file).');$('exportStatus').textContent='Load a YouTube video first.';return}
   if(!lines.length){say('Generate the lyrics first.');$('exportStatus').textContent='Load a song and generate the lyrics first.';return}
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){say('Video recording is not supported by this browser.');return}
   const btn=$('exportVideo'),status=$('exportStatus');
@@ -596,15 +600,35 @@ $('exportVideo').onclick=async()=>{
         document.head.appendChild(sc);
       });
     }
-    audio=new Audio(chosenAudioURL);audio.preload='auto';
-    await new Promise((resolve,reject)=>{audio.oncanplaythrough=resolve;audio.onerror=()=>reject(new Error('The selected audio file could not be opened.'));audio.load()});
+    if(!liveMode){
+      audio=new Audio(chosenAudioURL);audio.preload='auto';
+      await new Promise((resolve,reject)=>{audio.oncanplaythrough=resolve;audio.onerror=()=>reject(new Error('The selected audio file could not be opened.'));audio.load()});
+    }
     const portrait=stage.classList.contains('port');
     const width=portrait?720:1280,height=portrait?1280:720;
     recordingCanvas=document.createElement('canvas');recordingCanvas.width=width;recordingCanvas.height=height;
     const ctx=recordingCanvas.getContext('2d');
     const videoStream=recordingCanvas.captureStream(15);
-    if(typeof audio.captureStream!=='function'&&!audio.mozCaptureStream)throw new Error('This browser cannot attach local audio to a video recording. Try Chrome on desktop or Android.');
-    const audioStream=(audio.captureStream||audio.mozCaptureStream).call(audio);
+    let audioStream;
+    if(liveMode){
+      const md=navigator.mediaDevices;
+      if(!md)throw new Error('Audio recording needs HTTPS and a supported browser.');
+      // Desktop: try capturing this tab's sound. Phones: fall back to the microphone (records the speaker).
+      if(md.getDisplayMedia){
+        try{
+          const ds=await md.getDisplayMedia({video:true,audio:true,preferCurrentTab:true});
+          if(ds.getAudioTracks().length){ds.getVideoTracks().forEach(t=>t.stop());audioStream=ds}
+          else ds.getTracks().forEach(t=>t.stop());
+        }catch(e){}
+      }
+      if(!audioStream){
+        try{audioStream=await md.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+        catch(e){throw new Error('Microphone permission denied. Allow it to record sound.')}
+      }
+    }else{
+      if(typeof audio.captureStream!=='function'&&!audio.mozCaptureStream)throw new Error('This browser cannot attach local audio to a video recording. Try Chrome on desktop or Android.');
+      audioStream=(audio.captureStream||audio.mozCaptureStream).call(audio);
+    }
     stream=new MediaStream([...videoStream.getVideoTracks(),...audioStream.getAudioTracks()]);
     const types=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
     const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
@@ -628,13 +652,26 @@ $('exportVideo').onclick=async()=>{
     };
     status.textContent='Recording… keep this tab open until the song finishes.';
     recorder.start(500);
-    await audio.play();
-    exportAudio=audio;T=0;
-    drawFrame();
-    audio.onended=()=>{if(recorder&&recorder.state==='recording')recorder.stop()};
-    stopTimer=setTimeout(()=>{if(recorder&&recorder.state==='recording')recorder.stop()},Math.min((audio.duration||600)*1000+1500,30*60*1000));
+    if(liveMode){
+      player.seekTo(0,true);player.playVideo();T=0;
+      drawFrame();
+      const total=(player.getDuration()||dur||600);
+      const poll=setInterval(()=>{
+        let st=-1;try{st=player.getPlayerState()}catch(e){}
+        if(st===0&&recorder&&recorder.state==='recording'){clearInterval(poll);recorder.stop()}
+        if(!recorder||recorder.state!=='recording')clearInterval(poll);
+      },500);
+      stopTimer=setTimeout(()=>{clearInterval(poll);if(recorder&&recorder.state==='recording')recorder.stop()},Math.min(total*1000+3000,30*60*1000));
+    }else{
+      await audio.play();
+      exportAudio=audio;T=0;
+      drawFrame();
+      audio.onended=()=>{if(recorder&&recorder.state==='recording')recorder.stop()};
+      stopTimer=setTimeout(()=>{if(recorder&&recorder.state==='recording')recorder.stop()},Math.min((audio.duration||600)*1000+1500,30*60*1000));
+    }
     const blob=await finished;
     clearTimeout(stopTimer);clearTimeout(raf);exportAudio=null;
+    if(liveMode){try{player.pauseVideo()}catch(e){}}
     stream.getTracks().forEach(t=>t.stop());
     const isMp4=(recorder.mimeType||'').includes('mp4');
     const ext=isMp4?'mp4':'webm';
@@ -655,6 +692,7 @@ $('exportVideo').onclick=async()=>{
     exportAudio=null;
     btn.disabled=false;btn.textContent='● Export Video';
     if(audio){audio.pause();audio.src='';}
+    if(liveMode){try{player.pauseVideo()}catch(e){}}
   }
 };
 
