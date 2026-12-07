@@ -16,7 +16,7 @@ input[type=text],textarea{width:100%;background:#000;border:1px solid var(--line
 textarea{height:210px;resize:vertical;line-height:1.5}
 input:focus,textarea:focus,button:focus-visible{outline:1px solid var(--red)}
 button{background:#151517;color:var(--ink);border:1px solid var(--line);padding:7px 10px;font:inherit;cursor:pointer;border-radius:3px}
-button:hover{border-color:var(--red)}button.p{background:var(--red);color:#000;border-color:var(--red);font-weight:700}
+button:hover{border-color:var(--red)}button:disabled{opacity:.45;cursor:wait}button.p{background:var(--red);color:#000;border-color:var(--red);font-weight:700}
 button.on{border-color:var(--yel);color:var(--yel)}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
 input[type=range]{width:100%;accent-color:var(--red)}
@@ -81,6 +81,12 @@ main{display:grid;place-items:center;padding:12px;min-height:0;min-width:0;backg
   <div class="row"><button id="compile">Generate Timed Lyrics</button></div>
   <div><label>Lyrics display style</label><select id="styleSelect" style="width:100%;background:#000;color:var(--ink);border:1px solid var(--line);padding:8px;font:inherit;border-radius:3px"><option value="code">01 · Cinematic Code</option><option value="karaoke">02 · Karaoke Highlight</option><option value="center">03 · Center Stage</option><option value="minimal">04 · Minimal Focus</option></select></div>
   <div class="row"><button id="downloadTxt">↓ Download TXT</button><button id="downloadLrc">↓ Download LRC</button></div>
+  <div>
+    <label>Audio file for video export (use audio you own or have permission to use)</label>
+    <input id="audioFile" type="file" accept="audio/*" style="width:100%;color:var(--mute);font:inherit">
+  </div>
+  <div class="row"><button id="exportVideo" class="p">● Export Video</button></div>
+  <div id="exportStatus" style="color:var(--mute);font-size:11px">Choose an audio file, then export the lyric animation with sound.</div>
   <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
   <div><label>Lyrics — synced LRC or manually timestamped lines: [0:12.5] text</label>
   <textarea id="lyr" spellcheck="false" placeholder="Lyrics will appear here automatically. For manual timing, add timestamps such as [0:12.5] before each line."></textarea></div>
@@ -455,9 +461,11 @@ new ResizeObserver(resize).observe(stage);
 
 /* ---------- main loop ---------- */
 let last=performance.now();
+let exportAudio=null;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(ready){try{T=player.getCurrentTime();dur=player.getDuration()||dur}catch(e){}}
+  if(exportAudio){T=exportAudio.currentTime||0;dur=exportAudio.duration||dur}
+  else if(ready){try{T=player.getCurrentTime();dur=player.getDuration()||dur}catch(e){}}
   else if(virt.on){T+=dt;const end=(lines.length?lines[lines.length-1].t:0)+8;if(T>end)T=0}
   renderCode();
   if(!dragging){const mx=dur||(lines.length?lines[lines.length-1].t+8:60);$('seek').max=mx;$('seek').value=T}
@@ -557,8 +565,98 @@ function downloadLyrics(kind){
   setTimeout(()=>URL.revokeObjectURL(href),1000);
   say('Downloaded '+base+'.'+ext);
 }
+
 $('downloadTxt').onclick=()=>downloadLyrics('txt');
 $('downloadLrc').onclick=()=>downloadLyrics('lrc');
+
+/* ---------- lyric video export ---------- */
+let chosenAudioURL=null,chosenAudioName='song';
+$('audioFile').addEventListener('change',e=>{
+  const file=e.target.files&&e.target.files[0];
+  if(!file)return;
+  if(chosenAudioURL)URL.revokeObjectURL(chosenAudioURL);
+  chosenAudioURL=URL.createObjectURL(file);
+  chosenAudioName=file.name.replace(/\.[^.]+$/,'').replace(/[^a-z0-9-_ ]/gi,'').trim().replace(/\s+/g,'-').slice(0,55)||'lyrics-video';
+  $('exportStatus').textContent='Audio ready: '+file.name;
+});
+$('exportVideo').onclick=async()=>{
+  if(!chosenAudioURL){say('Choose an audio file first.');$('exportStatus').textContent='Select an audio file before exporting.';return}
+  if(!lines.length){say('Generate the lyrics first.');$('exportStatus').textContent='Load a song and generate the lyrics first.';return}
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){say('Video recording is not supported by this browser.');return}
+  const btn=$('exportVideo'),status=$('exportStatus');
+  btn.disabled=true;btn.textContent='Preparing…';
+  let audio=null,recordingCanvas=null,raf=0,recorder=null,stream=null,stopTimer=null;
+  try{
+    if(!window.html2canvas){
+      status.textContent='Loading video renderer…';
+      await new Promise((resolve,reject)=>{
+        const sc=document.createElement('script');
+        sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+        sc.onload=resolve;sc.onerror=()=>reject(new Error('Could not load the video renderer. Check internet access.'));
+        document.head.appendChild(sc);
+      });
+    }
+    audio=new Audio(chosenAudioURL);audio.preload='auto';
+    await new Promise((resolve,reject)=>{audio.oncanplaythrough=resolve;audio.onerror=()=>reject(new Error('The selected audio file could not be opened.'));audio.load()});
+    const portrait=stage.classList.contains('port');
+    const width=portrait?720:1280,height=portrait?1280:720;
+    recordingCanvas=document.createElement('canvas');recordingCanvas.width=width;recordingCanvas.height=height;
+    const ctx=recordingCanvas.getContext('2d');
+    const videoStream=recordingCanvas.captureStream(15);
+    if(typeof audio.captureStream!=='function'&&!audio.mozCaptureStream)throw new Error('This browser cannot attach local audio to a video recording. Try Chrome on desktop or Android.');
+    const audioStream=(audio.captureStream||audio.mozCaptureStream).call(audio);
+    stream=new MediaStream([...videoStream.getVideoTracks(),...audioStream.getAudioTracks()]);
+    const types=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+    const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
+    recorder=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:5000000}:undefined);
+    const chunks=[];
+    recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+    const finished=new Promise((resolve,reject)=>{
+      recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||'video/webm'}));
+      recorder.onerror=()=>reject(new Error('The browser stopped recording unexpectedly.'));
+    });
+    const drawFrame=async()=>{
+      if(recorder.state!=='recording')return;
+      try{
+        const snap=await html2canvas(stage,{backgroundColor:'#000000',scale:1,logging:false,useCORS:true});
+        ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);
+        const scale=Math.min(width/snap.width,height/snap.height);
+        const dw=snap.width*scale,dh=snap.height*scale;
+        ctx.drawImage(snap,(width-dw)/2,(height-dh)/2,dw,dh);
+      }catch(err){console.warn('Frame capture skipped',err)}
+      if(recorder.state==='recording')raf=setTimeout(drawFrame,66);
+    };
+    status.textContent='Recording… keep this tab open until the song finishes.';
+    recorder.start(500);
+    await audio.play();
+    exportAudio=audio;T=0;
+    drawFrame();
+    audio.onended=()=>{if(recorder&&recorder.state==='recording')recorder.stop()};
+    stopTimer=setTimeout(()=>{if(recorder&&recorder.state==='recording')recorder.stop()},Math.min((audio.duration||600)*1000+1500,30*60*1000));
+    const blob=await finished;
+    clearTimeout(stopTimer);clearTimeout(raf);exportAudio=null;
+    stream.getTracks().forEach(t=>t.stop());
+    const isMp4=(recorder.mimeType||'').includes('mp4');
+    const ext=isMp4?'mp4':'webm';
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=chosenAudioName+'-lyrics-video.'+ext;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    status.textContent='Export complete: '+ext.toUpperCase()+' video downloaded.';
+    say('Lyrics video downloaded as '+ext.toUpperCase()+'.');
+  }catch(err){
+    exportAudio=null;
+    if(recorder&&recorder.state==='recording')recorder.stop();
+    if(stream)stream.getTracks().forEach(t=>t.stop());
+    status.textContent=err.message||'Video export failed.';
+    say(status.textContent);
+  }finally{
+    clearTimeout(stopTimer);clearTimeout(raf);
+    exportAudio=null;
+    btn.disabled=false;btn.textContent='● Export Video';
+    if(audio){audio.pause();audio.src='';}
+  }
+};
 
 $('lyr').addEventListener('input',()=>{if(manualMode)setAutoStatus('Manual Lyrics edited — timestamps have not been verified yet.')});
 addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();toggle()}});
