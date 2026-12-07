@@ -35,7 +35,7 @@ main{display:grid;place-items:center;padding:12px;min-height:0;min-width:0;backg
 #stage:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border:0}
 #cam{position:absolute;inset:0;will-change:transform;transform-origin:50% 55%}
 #code{position:absolute;left:7%;right:7%;top:12%;bottom:36%;display:flex;flex-direction:column;justify-content:flex-end;gap:.35em;overflow:hidden;filter:blur(.35px)}
-.l{display:flex;gap:1.4em;white-space:pre-wrap;word-break:break-word;color:#f1f1f1;transition:filter .6s,opacity .6s,background .3s,color .3s;animation:in .55s cubic-bezier(.2,.8,.2,1)}
+.l{min-height:1.4em;display:flex;gap:1.4em;white-space:pre-wrap;word-break:break-word;color:#f1f1f1;transition:filter .6s,opacity .6s,background .3s,color .3s;animation:in .55s cubic-bezier(.2,.8,.2,1)}
 .l i{font-style:normal;color:#4b4b50;min-width:2.6em;text-align:right;flex:none}
 .l.cur{text-shadow:0 0 .6em rgba(255,70,60,.55),0 0 1.6em rgba(255,60,40,.25)}
 /* Four selectable lyric presentation styles */
@@ -240,6 +240,7 @@ function parseLyrics(){
     const matches=[...row.matchAll(re)];
     if(!matches.length) { out.push({t:null,text:row.replace(/^\[[^\]]*\]\s*/,'')}); continue; }
     const text=row.replace(re,'').trim();
+    if(!/[\p{L}\p{N}]/u.test(text))continue; // skip blank / instrumental (♪) lines so no empty bar shows
     for(const m of matches) out.push({t:(+m[1])*60+(+m[2]),text});
   }
   return out.sort((a,b)=>(a.t??Infinity)-(b.t??Infinity));
