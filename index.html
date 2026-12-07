@@ -23,6 +23,10 @@ input[type=range]{width:100%;accent-color:var(--red)}
 #yt{width:100%;aspect-ratio:16/9;background:#000;border:1px solid var(--line)}#yt iframe{width:100%;height:100%}
 #title{color:var(--yel);font-size:12px;min-height:16px;word-break:break-word}
 #msg{color:var(--mute);font-size:11px;min-height:15px}
+  #autoStatus{color:var(--yel);font-size:11px;min-height:15px;word-break:break-word}
+  #artistConfirm{border:1px solid var(--line);padding:8px;display:grid;gap:6px}
+  #artistConfirm[hidden]{display:none}
+  #artistConfirm input{width:100%;background:#000;border:1px solid var(--line);color:var(--ink);padding:7px;font:inherit;border-radius:3px}
 main{display:grid;place-items:center;padding:12px;min-height:0;min-width:0;background:#020202}
 #stage{position:relative;background:#000;overflow:hidden;border:1px solid #1a1a1c;container-type:size;cursor:pointer}
 #stage.land{aspect-ratio:16/9;width:min(100%,calc((100vh - 24px)*1.7778))}
@@ -51,22 +55,25 @@ main{display:grid;place-items:center;padding:12px;min-height:0;min-width:0;backg
   <div><label>YouTube URL</label><input id="url" type="text" placeholder="https://www.youtube.com/watch?v=..."></div>
   <div id="yt"></div>
   <div id="title">// no song loaded</div>
-  <div class="row"><button id="play">▶ Play</button><button id="gen" class="p">Generate</button></div>
+  <div id="autoStatus" aria-live="polite">// Auto Lyrics: waiting for a YouTube song</div>
+  <div id="artistConfirm" hidden>
+    <label>Confirm song details</label>
+    <input id="artistInput" type="text" placeholder="Artist name">
+    <input id="trackInput" type="text" placeholder="Song title">
+    <div class="row"><button id="confirmSong" class="p">Search lyrics</button><button id="cancelConfirm">Cancel</button></div>
+  </div>
+  <div class="row"><button id="play">▶ Play</button><button id="gen" class="p">Load URL</button></div>
+  <div class="row"><button id="retry">↻ Retry Lyrics</button><button id="manual">Manual Lyrics</button></div>
+  <div class="row"><button id="compile">Generate Timed Lyrics</button></div>
   <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
-  <div><label>Lyrics — one per line. Optional timestamps: [0:12.5] text</label>
-  <textarea id="lyr" spellcheck="false" placeholder="Paste the song lyrics here, one line per line, then press Generate.">[0:02] Last summer, I remember you
-[0:06] Running through the golden light
-[0:10] Every heartbeat counted down
-[0:14] And I never said goodbye
-[0:18] Now the silence writes in red
-[0:22] Lines of code I can't undo
-[0:26] Still I'm typing your name</textarea></div>
+  <div><label>Lyrics — synced LRC or manually timestamped lines: [0:12.5] text</label>
+  <textarea id="lyr" spellcheck="false" placeholder="Lyrics will appear here automatically. For manual timing, add timestamps such as [0:12.5] before each line."></textarea></div>
   <div class="row"><button id="stamp" title="Stamp current time onto the line where your cursor is, then jump to the next line">⏱ Stamp line</button><button id="clr">Clear stamps</button></div>
   <div><label>Typing speed: <b id="vSp">30</b> chars/s</label><input id="sp" type="range" min="8" max="90" value="30"></div>
   <div><label>Font size: <b id="vFs">22</b></label><input id="fs" type="range" min="12" max="44" value="22"></div>
   <div class="row"><button id="bug" class="on">🪲 Insect ON</button><button id="fsb">⛶ Fullscreen</button></div>
   <div class="row"><button id="rl" class="on">16:9</button><button id="rp">9:16</button></div>
-  <div id="msg">No video? Press Play to run the preview with a built-in clock.</div>
+  <div id="msg">Paste a YouTube URL and press Play. Lyrics are fetched automatically when available.</div>
 </aside>
 <main>
   <div id="stage" class="land">
@@ -82,6 +89,7 @@ main{display:grid;place-items:center;padding:12px;min-height:0;min-width:0;backg
 const $=id=>document.getElementById(id);
 const stage=$('stage'),codeEl=$('code'),cam=$('cam');
 let bdur=0,player=null,ready=false,lines=[],cur=-1,T=0,virt={on:false},bugOn=true,fsz=22,speed=30,pulse=0,dragging=false,dur=0;
+let lyricsMode='none', lastLookupVideoId='', lookupBusy=false, lookupToken=0, detectedSong=null, manualMode=false;
 
 /* ---------- helpers ---------- */
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -92,24 +100,25 @@ function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(see
 /* ---------- lyrics -> timed code lines ---------- */
 function parseLyrics(){
   const raw=$('lyr').value.split('\n').map(s=>s.trim()).filter(Boolean);
-  const re=/^\[?(\d+):(\d{1,2}(?:\.\d+)?)\]?\s+(.*)$/;
-  let L=raw.map(r=>{const m=r.match(re);return m?{t:+m[1]*60+ +m[2],text:m[3]}:{t:null,text:r.replace(/^\[[^\]]*\]\s*/,'')}});
-  const known=L.filter(x=>x.t!==null);
-  if(!known.length){const d=(dur||L.length*4+8)-4;L.forEach((x,i)=>x.t=2+i*(d/Math.max(1,L.length)))}
-  else{
-    let i=0;
-    while(i<L.length){
-      if(L[i].t!==null){i++;continue}
-      let a=i-1,b=i;while(b<L.length&&L[b].t===null)b++;
-      const t0=a>=0?L[a].t:0,t1=b<L.length?L[b].t:t0+(b-i+1)*4,n=b-i+(a>=0?1:0);
-      for(let k=i;k<b;k++)L[k].t=t0+(t1-t0)*((k-i+(a>=0?1:0))/(n||1)) ;
-      i=b;
-    }
+  const re=/\[(\d{1,3}):(\d{1,2}(?:\.\d{1,3})?)\]/g;
+  const out=[];
+  for(const row of raw){
+    const matches=[...row.matchAll(re)];
+    if(!matches.length) { out.push({t:null,text:row.replace(/^\[[^\]]*\]\s*/,'')}); continue; }
+    const text=row.replace(re,'').trim();
+    for(const m of matches) out.push({t:(+m[1])*60+(+m[2]),text});
   }
-  L.sort((a,b)=>a.t-b.t);return L;
+  return out.sort((a,b)=>(a.t??Infinity)-(b.t??Infinity));
 }
 function build(){
-  const L=parseLyrics(),r=rng(L.length*97+13);let ln=1;
+  const L=parseLyrics();
+  if(!L.length){say('No lyrics available. Paste lyrics or retry automatic search.');return false}
+  if(L.some(x=>x.t===null)){
+    say('Timing unavailable for some lines. Add timestamps to every line, then press Generate.');
+    setAutoStatus('Plain lyrics loaded — not synchronized. Add timestamps manually.');
+    return false;
+  }
+  const r=rng(L.length*97+13);let ln=1;
   const depth=[0,1,2,2,1,0];
   lines=L.map((x,i)=>{
     const t=x.text.replace(/"/g,"'"),nm=(t.match(/[a-z]+/i)||['x'])[0].toLowerCase(),q='"'+t+'"';
@@ -124,35 +133,206 @@ function build(){
     ln+=1+Math.floor(r()*3);
     return{t:x.t,segs:tp,len:tp.reduce((a,s)=>a+s[1].length,0),d:depth[i%6],n:String(ln).padStart(2,'0')};
   });
-  bdur=dur;Object.keys(els).forEach(k=>{els[k].remove();delete els[k]});cur=-1;
+  bdur=dur;codeEl.innerHTML='';Object.keys(els).forEach(k=>{els[k].remove();delete els[k]});cur=-1;
+  lyricsMode='synced';
+  return true;
 }
 
 /* ---------- YouTube ---------- */
 const vid=u=>{const m=u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:/^[\w-]{11}$/.test(u.trim())?u.trim():null};
+function setAutoStatus(text){$('autoStatus').textContent='// Auto Lyrics: '+text}
 function loadYT(cb){
   if(window.YT&&YT.Player)return cb();
   window.onYouTubeIframeAPIReady=cb;
   const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';
-  s.onerror=()=>say('Could not load the YouTube API (offline?). Using the built-in clock.');
+  s.onerror=()=>{say('Could not load the YouTube API. Check your connection.');setAutoStatus('YouTube player unavailable')};
   document.head.appendChild(s);
 }
-function loadVideo(id){
+function loadVideo(id,autoplay=false){
+  if(player&&ready){
+    lastLookupVideoId='';
+    player.loadVideoById(id);
+    if(autoplay) setTimeout(()=>{try{player.playVideo()}catch(e){}},400);
+    return;
+  }
+  ready=false;
   loadYT(()=>{
-    if(player&&ready){player.loadVideoById(id);return}
-    ready=false;
+    if(player&&ready){player.loadVideoById(id);if(autoplay)player.playVideo();return}
     player=new YT.Player('yt',{videoId:id,playerVars:{playsinline:1,rel:0,modestbranding:1},events:{
-      onReady:()=>{ready=true;virt.on=false;updTitle();say('Player ready. Press Play.')},
-      onStateChange:()=>{updTitle();dur=player.getDuration()||dur;if(dur&&Math.abs(dur-bdur)>1&&!/\[\d+:\d/.test($('lyr').value))build();$('play').textContent=player.getPlayerState()===1?'❚❚ Pause':'▶ Play'},
-      onError:e=>say('YouTube error '+e.data+': this video may block embedding.')}});
+      onReady:()=>{ready=true;virt.on=false;updTitle();dur=player.getDuration()||0;detectAndFetch();say('Player ready. Lyrics lookup started.');if(autoplay)player.playVideo()},
+      onStateChange:()=>{updTitle();dur=player.getDuration()||dur;$('play').textContent=player.getPlayerState()===1?'❚❚ Pause':'▶ Play';detectAndFetch()},
+      onError:e=>{say('YouTube error '+e.data+': this video may block embedding.');setAutoStatus('Video cannot be played here')}
+    }});
   });
 }
-function updTitle(){try{const t=player.getVideoData().title;if(t){$('title').textContent='// '+t;$('hud').textContent='// '+t}}catch(e){}}
+function updTitle(){
+  try{
+    const t=player.getVideoData().title;
+    if(t){$('title').textContent='// '+t;$('hud').textContent='// '+t}
+  }catch(e){}
+}
 const playing=()=>ready?player.getPlayerState()===1:virt.on;
 function toggle(){
+  const u=$('url').value.trim();
+  if(!ready&&u){
+    const id=vid(u);
+    if(id){loadVideo(id,true);$('play').textContent='❚❚ Pause';say('Loading YouTube video…');return}
+    say('That does not look like a YouTube URL.');return;
+  }
   if(ready){playing()?player.pauseVideo():player.playVideo()}
   else{virt.on=!virt.on;$('play').textContent=virt.on?'❚❚ Pause':'▶ Play'}
 }
 function seekTo(t){if(ready)player.seekTo(t,true);else T=t}
+
+/* ---------- LRCLIB automatic lookup ---------- */
+const norm=s=>(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+function parseVideoTitle(raw){
+  let clean=(raw||'').replace(/\s*[\[(](official\s*)?(audio|video|music video|lyrics?|visuali[sz]er|hd|4k)[^\])]*[\])]/ig,'')
+    .replace(/\s*[\[(](official|lyrics?|visuali[sz]er|hd|4k)[^\])]*[\])]/ig,'')
+    .replace(/\s*-\s*(official audio|official video|lyrics?|visuali[sz]er).*$/i,'').trim();
+  const sep=clean.match(/^(.+?)\s[-–—]\s(.+)$/);
+  if(sep)return {artist:sep[1].trim(),track:sep[2].trim(),certain:true};
+  const by=clean.match(/^(.+?)\s+by\s+(.+)$/i);
+  if(by)return {track:by[1].trim(),artist:by[2].trim(),certain:true};
+  return {artist:'',track:clean,certain:false};
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function apiJSON(url){
+  for(let attempt=0;attempt<2;attempt++){
+    const res=await fetch(url,{headers:{'X-User-Agent':'CodeLyrics/2.0 (GitHub Pages)'}});
+    if((res.status===429||res.status===503)&&attempt===0){
+      const wait=Math.max(1,Number(res.headers.get('Retry-After'))||2);
+      await sleep(wait*1000+Math.random()*Math.min(30000,wait*300));
+      continue;
+    }
+    if(res.status===429||res.status===503)throw new Error('LRCLIB is rate limiting requests. Please wait before retrying.');
+    if(res.status===404)return null;
+    if(!res.ok)throw new Error('LRCLIB returned HTTP '+res.status);
+    const type=res.headers.get('content-type')||'';
+    if(!type.includes('json'))throw new Error('LRCLIB returned an unexpected response.');
+    return res.json();
+  }
+}
+function durationScore(a,b){
+  if(!a||!b)return 0;
+  const d=Math.abs(Number(a)-Number(b));
+  return d<=2?30:d<=5?20:d<=10?8:-20;
+}
+function candidateScore(r,artist,track,videoDuration){
+  const at=norm(r.trackName||r.name),aa=norm(r.artistName),nt=norm(track),na=norm(artist);
+  if(!at||!aa||!nt||!na)return -100;
+  const titleScore=at===nt?60:(at.includes(nt)||nt.includes(at)?28:-100);
+  const artistScore=aa===na?45:(aa.includes(na)||na.includes(aa)?18:-100);
+  if(titleScore<0||artistScore<0)return -100;
+  if(videoDuration&&r.duration&&Math.abs(Number(videoDuration)-Number(r.duration))>10)return -100;
+  let score=titleScore+artistScore+durationScore(videoDuration,r.duration);
+  if(r.syncedLyrics)score+=15;
+  return score;
+}
+async function lookupLyrics(artist,track,videoDuration,token){
+  setAutoStatus('Searching Lyrics…');
+  say('Searching LRCLIB for '+artist+' — '+track);
+  const base='https://lrclib.net/api/search';
+  const params=new URLSearchParams({track_name:track,artist_name:artist});
+  let records=await apiJSON(base+'?'+params.toString());
+  if(token!==lookupToken)return;
+  if(!Array.isArray(records)||!records.length){
+    await sleep(300);
+    records=await apiJSON(base+'?'+new URLSearchParams({q:artist+' '+track}).toString());
+  }
+  if(token!==lookupToken)return;
+  if(!Array.isArray(records)||!records.length)throw new Error('No matching lyrics found (404 / no results).');
+  const ranked=records.map(r=>({...r,_score:candidateScore(r,artist,track,videoDuration)}))
+    .filter(r=>r._score>=75)
+    .sort((a,b)=>(!!b.syncedLyrics-!!a.syncedLyrics)||b._score-a._score);
+  if(!ranked.length)throw new Error('No sufficiently accurate title, artist and duration match was found.');
+  // Fetch the best candidates by ID and verify metadata again before accepting.
+  for(const candidate of ranked.slice(0,3)){
+    await sleep(250);
+    const full=await apiJSON('https://lrclib.net/api/get/'+encodeURIComponent(candidate.id));
+    if(token!==lookupToken)return;
+    if(!full)continue;
+    const verified=candidateScore(full,artist,track,videoDuration);
+    if(verified<75)continue;
+    if(full.syncedLyrics||full.plainLyrics)return full;
+  }
+  throw new Error('Matching records had no usable lyrics.');
+}
+async function detectAndFetch(){
+  if(!ready||!player)return;
+  let data={};
+  try{data=player.getVideoData()||{}}catch(e){}
+  const videoId=data.video_id||'';
+  const title=data.title||'';
+  if(!videoId||!title||videoId===lastLookupVideoId)return;
+  lastLookupVideoId=videoId;
+  // Invalidate any previous track request before starting this video's lookup.
+  lookupToken++;
+  lookupBusy=false;
+  const parsed=parseVideoTitle(title);
+  detectedSong={...parsed,videoId,title};
+  if(!parsed.certain){
+    $('artistInput').value='';$('trackInput').value=parsed.track;
+    $('artistConfirm').hidden=false;
+    setAutoStatus('Song title detected — confirm artist to avoid a wrong match.');
+    say('Please confirm the artist so the correct lyrics can be found.');
+    return;
+  }
+  $('artistConfirm').hidden=true;
+  await runLookup(parsed.artist,parsed.track);
+}
+async function runLookup(artist,track){
+  if(!artist||!track){setAutoStatus('Artist and title are required.');return}
+  const token=++lookupToken;lookupBusy=true;
+  try{
+    const d=ready?player.getDuration():dur;
+    const record=await lookupLyrics(artist,track,d,token);
+    if(token!==lookupToken)return;
+    $('artistConfirm').hidden=true;
+    const actualTitle=record.trackName||record.name||track;
+    const actualArtist=record.artistName||artist;
+    $('title').textContent='// '+actualArtist+' — '+actualTitle;
+    if(record.syncedLyrics){
+      $('lyr').value=record.syncedLyrics;
+      dur=d||record.duration||dur;
+      if(build()){
+        T=ready?player.getCurrentTime():0;
+        setAutoStatus('Lyrics Found — synchronized LRC');
+        say('Lyrics Found: '+actualArtist+' — '+actualTitle);
+      }
+    }else if(record.plainLyrics){
+      $('lyr').value=record.plainLyrics;
+      lines=[];Object.keys(els).forEach(k=>{els[k].remove();delete els[k]});cur=-1;
+      lyricsMode='plain';
+      showPlainLyrics(record.plainLyrics);
+      setAutoStatus('Plain lyrics found — timing unavailable; not synchronized.');
+      say('Plain lyrics displayed. Timing is unavailable; add timestamps manually to synchronize.');
+    }else{
+      throw new Error('This record contains no readable lyrics.');
+    }
+  }catch(e){
+    if(token===lookupToken){
+      setAutoStatus('Lyrics not found — '+e.message);
+      say(e.message+' You can retry or use Manual Lyrics.');
+    }
+  }finally{
+    if(token===lookupToken)lookupBusy=false;
+  }
+}
+function showPlainLyrics(text){
+  codeEl.innerHTML='';
+  const rows=(text||'').split(/\r?\n/).filter(x=>x.trim());
+  rows.slice(0,80).forEach((row,i)=>{
+    const el=document.createElement('div');el.className='l';
+    const no=document.createElement('i');no.textContent=String(i+1).padStart(2,'0');
+    const span=document.createElement('span');
+    span.innerHTML='<span class="c">// </span><span class="s">"'+esc(row)+'"</span>';
+    el.append(no,span);codeEl.appendChild(el);
+  });
+  const note=document.createElement('div');note.className='l';
+  note.innerHTML='<i>--</i><span class="y">// UNSYNCED: timing unavailable</span>';
+  codeEl.appendChild(note);
+}
 
 /* ---------- code view ---------- */
 const els={};
@@ -162,6 +342,7 @@ function segHtml(l,k,cursor){
   return out+(cursor?'<span class="cu"></span>':'');
 }
 function renderCode(){
+  if(lyricsMode==='plain')return;
   let i=-1;for(let j=0;j<lines.length;j++){if(lines[j].t<=T)i=j;else break}
   if(i!==cur){if(i>cur)pulse=1;cur=i}
   const lo=Math.max(0,cur-8),hi=Math.max(cur,0);
@@ -274,13 +455,38 @@ function frame(now){
 
 /* ---------- UI ---------- */
 $('gen').onclick=()=>{
-  const u=$('url').value.trim();
-  if(u){const id=vid(u);if(id){loadVideo(id);say('Loading video…')}else say('That does not look like a YouTube URL.')}
-  if(!$('lyr').value.trim()){say('Lyrics box is empty — paste the lyrics first.');$('lyr').focus();return}
-  build();T=0;if(ready)player.seekTo(0,true);say($('msg').textContent+' Lyrics compiled: '+lines.length+' lines.');
+  const u=$('url').value.trim(),id=vid(u);
+  if(!id){say('Enter a valid YouTube URL first.');return}
+  loadVideo(id,false);setAutoStatus('Loading YouTube video…');
 };
 $('play').onclick=toggle;
-stage.onclick=toggle;
+$('retry').onclick=()=>{
+  if(!ready){const id=vid($('url').value.trim());if(id){loadVideo(id,false);return}}
+  lastLookupVideoId='';
+  if(detectedSong&&detectedSong.certain)runLookup(detectedSong.artist,detectedSong.track);
+  else if(detectedSong){$('artistConfirm').hidden=false;setAutoStatus('Confirm artist and title, then search.')}
+  else say('Load a YouTube video first.');
+};
+$('manual').onclick=()=>{
+  manualMode=true;$('lyr').focus();
+  setAutoStatus('Manual Lyrics mode — add [minutes:seconds] timestamps to synchronize.');
+  say('Manual mode: add timestamps to every lyric line, then press Generate Timed Lyrics.');
+};
+$('compile').onclick=()=>{
+  if(build()){
+    lyricsMode='synced';T=ready?player.getCurrentTime():0;
+    setAutoStatus('Lyrics Found — timestamps supplied manually.');
+    say('Timed lyrics compiled: '+lines.length+' lines.');
+  }
+};
+$('confirmSong').onclick=()=>{
+  const artist=$('artistInput').value.trim(),track=$('trackInput').value.trim();
+  if(!artist||!track){say('Enter both artist and song title.');return}
+  if(detectedSong)detectedSong={...detectedSong,artist,track,certain:true};
+  runLookup(artist,track);
+};
+$('cancelConfirm').onclick=()=>{$('artistConfirm').hidden=true;setAutoStatus('Waiting for song details.')};
+$('stage').onclick=toggle;
 $('seek').oninput=e=>{dragging=true;T=+e.target.value};
 $('seek').onchange=e=>{seekTo(+e.target.value);dragging=false};
 $('sp').oninput=e=>{speed=+e.target.value;$('vSp').textContent=speed};
@@ -292,15 +498,23 @@ $('rl').onclick=()=>ratio(0);$('rp').onclick=()=>ratio(1);
 $('stamp').onclick=()=>{
   const ta=$('lyr'),v=ta.value,pos=ta.selectionStart,a=v.lastIndexOf('\n',pos-1)+1;
   let b=v.indexOf('\n',pos);if(b<0)b=v.length;
-  const row=v.slice(a,b).replace(/^\s*\[[^\]]*\]\s*/,''),nl=fmt(T)+' '+row;
+  const row=v.slice(a,b).replace(/^\s*\[[^\]]*\]\s*/,'');
+  if(!row.trim()){say('Place the cursor on a lyric line first.');return}
+  const nl=fmt(T)+' '+row;
   ta.value=v.slice(0,a)+nl+v.slice(b);
   const np=Math.min(ta.value.length,a+nl.length+1);ta.focus();ta.setSelectionRange(np,np);
-  build();
+  say('Timestamp added. Press Generate when every line has a timestamp.');
 };
-$('clr').onclick=()=>{$('lyr').value=$('lyr').value.split('\n').map(r=>r.replace(/^\s*\[[^\]]*\]\s*/,'')).join('\n');build()};
+$('clr').onclick=()=>{
+  $('lyr').value=$('lyr').value.split('\n').map(r=>r.replace(/^\s*\[[^\]]*\]\s*/,'')).join('\n');
+  lines=[];Object.keys(els).forEach(k=>{els[k].remove();delete els[k]});cur=-1;
+  lyricsMode='plain';setAutoStatus('Timestamps cleared — lyrics are no longer synchronized.');
+  say('Timestamps cleared. Add them manually to synchronize.');
+};
+$('gen').insertAdjacentHTML('afterend','');
+$('lyr').addEventListener('input',()=>{if(manualMode)setAutoStatus('Manual Lyrics edited — timestamps have not been verified yet.')});
 addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();toggle()}});
-
-initBeetle();build();resize();requestAnimationFrame(frame);
+initBeetle();resize();setAutoStatus('waiting for a YouTube song');requestAnimationFrame(frame);
 </script>
 </body>
 </html>
