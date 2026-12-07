@@ -10,7 +10,7 @@
 html,body{height:100%}
 body{background:#050505;color:var(--ink);font:13px/1.4 "JetBrains Mono","Fira Code",ui-monospace,Menlo,Consolas,monospace;display:grid;grid-template-columns:350px 1fr;overflow:hidden}
 aside{background:var(--panel);border-right:1px solid var(--line);padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
-h1{font-size:15px;font-weight:700;color:var(--red)}h1 span{color:var(--mute);font-weight:400}
+h1{font-size:26px;font-weight:800;color:var(--red);line-height:1.2}h1 span{color:var(--mute);font-weight:400}
 label{color:var(--mute);font-size:11px;display:block;margin-bottom:3px}
 input[type=text],textarea{width:100%;background:#000;border:1px solid var(--line);color:var(--ink);padding:8px;font:inherit;border-radius:3px}
 textarea{height:210px;resize:vertical;line-height:1.5}
@@ -54,6 +54,9 @@ main{display:grid;place-items:center;padding:12px;min-height:0;min-width:0;backg
 #stage.style-minimal .l:not(.cur){opacity:.2!important;filter:none!important}
 @keyframes in{from{opacity:0;transform:translateY(.9em) scale(.98);filter:blur(5px)}}
 /* extra lyric styles */
+#stage.plain .l i{display:none}
+#stage.plain .l span{padding-left:0!important}
+#stage.plain .l span span{color:inherit}
 #stage.style-fall #code{left:8%;right:8%;top:12%;bottom:10%;display:block;filter:none}
 #stage.style-fall .l{position:absolute;left:0;right:0;justify-content:center;text-align:center;transition:none;animation:none;font-weight:700;font-size:1.1em;color:#d8d8d8}
 #stage.style-fall .l i{display:none}
@@ -196,9 +199,9 @@ main{display:grid;place-items:center;padding:12px;min-height:0;min-width:0;backg
   <div class="row"><button id="play">▶ Play</button><button id="gen" class="p">Load URL</button></div>
   <div class="row"><button id="retry">↻ Retry Lyrics</button><button id="manual">Manual Lyrics</button></div>
   <div class="row"><button id="compile">Generate Timed Lyrics</button></div>
-  <div><label>Lyrics display style</label><select id="styleSelect" style="width:100%;background:#000;color:var(--ink);border:1px solid var(--line);padding:8px;font:inherit;border-radius:3px"><option value="code">01 · Cinematic Code</option><option value="karaoke">02 · Karaoke Highlight</option><option value="center">03 · Center Stage</option><option value="minimal">04 · Minimal Focus</option><option value="fall">21 · Slow Fall (উপর থেকে আস্তে নিচে)</option><option value="neon">05 · Neon Glow</option><option value="impact">06 · Big Impact</option><option value="terminal">07 · Green Terminal</option><option value="subtitle">08 · Movie Subtitle</option><option value="gold">09 · Gold Elegant</option><option value="synth">10 · Retro Synthwave</option><option value="paper">11 · Paper Note</option><option value="fire">12 · Fire</option><option value="ice">13 · Ice</option><option value="spot">14 · Spotlight Left</option><option value="stack">15 · Stack Fade</option><option value="glitch">16 · Glitch</option><option value="pop">17 · Pop Highlight</option><option value="matrix">18 · Matrix</option><option value="script">19 · Script Cursive</option><option value="bar">20 · Highlight Bar</option></select></div>
+  <div><label>Lyrics display style</label><select id="styleSelect" style="width:100%;background:#000;color:var(--ink);border:1px solid var(--line);padding:8px;font:inherit;border-radius:3px"><option value="code">01 · Cinematic Code</option><option value="karaoke">02 · Karaoke Highlight</option><option value="center">03 · Center Stage</option><option value="minimal">04 · Minimal Focus</option><option value="neon">05 · Neon Glow</option><option value="impact">06 · Big Impact</option><option value="terminal">07 · Green Terminal</option><option value="subtitle">08 · Movie Subtitle</option><option value="gold">09 · Gold Elegant</option><option value="synth">10 · Retro Synthwave</option><option value="paper">11 · Paper Note</option><option value="fire">12 · Fire</option><option value="ice">13 · Ice</option><option value="spot">14 · Spotlight Left</option><option value="stack">15 · Stack Fade</option><option value="glitch">16 · Glitch</option><option value="pop">17 · Pop Highlight</option><option value="matrix">18 · Matrix</option><option value="script">19 · Script Cursive</option><option value="bar">20 · Highlight Bar</option><option value="fall">21 · Slow Fall (top to bottom)</option></select></div>
   <div class="row"><button id="exportVideo" class="p">● Record Video</button></div>
-  <div id="exportStatus" style="color:var(--mute);font-size:11px">Record Video চাপলে শুধু video (sound ছাড়া) record হবে। আবার চাপলে stop হয়ে file save হবে।</div>
+  <div id="exportStatus" style="color:var(--mute);font-size:11px">Press Record Video to record the lyrics video (no sound). Press again to stop and save the file.</div>
   <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
   <div><label>Lyrics — synced LRC or manually timestamped lines: [0:12.5] text</label>
   <textarea id="lyr" spellcheck="false" placeholder="Lyrics will appear here automatically. For manual timing, add timestamps such as [0:12.5] before each line."></textarea></div>
@@ -233,25 +236,40 @@ function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(see
 
 /* ---------- lyrics -> timed code lines ---------- */
 function parseLyrics(){
-  const raw=$('lyr').value.split('\n').map(s=>s.trim()).filter(Boolean);
-  const re=/\[(\d{1,3}):(\d{1,2}(?:\.\d{1,3})?)\]/g;
-  const out=[];
+  const raw=$('lyr').value.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').split('\n').map(x=>x.trim()).filter(Boolean);
+  const re=/\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
+  const out=[];let offset=0;
   for(const row of raw){
+    const om=row.match(/^\[offset:\s*([+-]?\d+)\s*\]/i);
+    if(om){offset=(+om[1])/1000;continue}
+    if(/^\[[A-Za-z#][^\]]*\]\s*$/.test(row))continue; // [ar:..] [ti:..] [by:..] etc.
     const matches=[...row.matchAll(re)];
-    if(!matches.length) { out.push({t:null,text:row.replace(/^\[[^\]]*\]\s*/,'')}); continue; }
-    const text=row.replace(re,'').trim();
-    if(!/[\p{L}\p{N}]/u.test(text))continue; // skip blank / instrumental (♪) lines so no empty bar shows
-    for(const m of matches) out.push({t:(+m[1])*60+(+m[2]),text});
+    if(!matches.length){out.push({t:null,text:row.replace(/<[^>]*>/g,'').trim()});continue}
+    const text=row.replace(re,'').replace(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g,'').replace(/\s+/g,' ').trim();
+    if(!/[\p{L}\p{N}]/u.test(text))continue; // skip blank / instrumental (♪) lines
+    for(const m of matches)out.push({t:Math.max(0,(+m[1])*60+(+m[2])+(m[3]?parseFloat('0.'+m[3]):0)-offset),text});
   }
-  return out.sort((a,b)=>(a.t??Infinity)-(b.t??Infinity));
+  return out.filter(x=>x.t!==null||/[\p{L}\p{N}]/u.test(x.text)).sort((a,b)=>(a.t??Infinity)-(b.t??Infinity));
 }
 function build(){
-  const L=parseLyrics();
+  let L=parseLyrics();
   if(!L.length){say('No lyrics available. Paste lyrics or retry automatic search.');return false}
   if(L.some(x=>x.t===null)){
-    say('Timing unavailable for some lines. Add timestamps to every line, then press Generate.');
-    setAutoStatus('Plain lyrics loaded — not synchronized. Add timestamps manually.');
-    return false;
+    const timed=L.filter(x=>x.t!==null);
+    if(timed.length){ // mixed: keep only the timed lines
+      say('Some lines had no timestamp and were skipped.');
+      L=timed;
+    }else{ // no timestamps at all: spread the lines evenly over the song
+      let total=dur;try{if(ready)total=player.getDuration()||dur}catch(e){}
+      if(!total||total<10){
+        say('Plain lyrics: load the song first (so its length is known), or add [mm:ss.xx] timestamps, then press Generate.');
+        setAutoStatus('Plain lyrics loaded — not synchronized.');
+        return false;
+      }
+      const start=Math.min(8,total*.05),span=Math.max(10,total-start-Math.min(10,total*.05));
+      L=L.map((x,i)=>({t:start+i*span/L.length,text:x.text}));
+      say('No timestamps found: lines were spread evenly over the song (approximate timing).');
+    }
   }
   const r=rng(L.length*97+13);let ln=1;
   const depth=[0,1,2,2,1,0];
@@ -266,7 +284,7 @@ function build(){
       [['k','await '],['v','heart'],['o','.'],['v','feel'],['o','('],['s',q],['o',') }']]
     ][(i+Math.floor(r()*3))%6];
     ln+=1+Math.floor(r()*3);
-    return{t:x.t,segs:tp,len:tp.reduce((a,s)=>a+s[1].length,0),d:depth[i%6],n:String(ln).padStart(2,'0')};
+    return{t:x.t,text:x.text,segs:tp,len:tp.reduce((a,s)=>a+s[1].length,0),d:depth[i%6],n:String(ln).padStart(2,'0')};
   });
   bdur=dur;codeEl.innerHTML='';Object.keys(els).forEach(k=>{els[k].remove();delete els[k]});cur=-1;
   lyricsMode='synced';
@@ -505,13 +523,14 @@ function renderCode(){
     if(!e){e=els[j]=document.createElement('div');e.innerHTML=`<i>${l.n}</i><span style="padding-left:${l.d*2}ch"></span>`;e._s=e.lastChild;e._k=-1;
       const after=els[j+1];codeEl.appendChild(e);[...codeEl.children].sort((a,b)=>+a.dataset.i-+b.dataset.i);e.dataset.i=j;
       [...codeEl.children].sort((a,b)=>a.dataset.i-b.dataset.i).forEach(c=>codeEl.appendChild(c))}
-    const age=cur-j;let k=l.len;
+    const plain=stage.classList.contains('plain'),len=plain?l.text.length:l.len;
+    const age=cur-j;let k=len;
     if(age===0){
-      const nx=lines[j+1],d=Math.min(nx?nx.t-l.t:7,12),cps=Math.max(speed,l.len/(d*.75));
-      k=Math.min(l.len,Math.floor((T-l.t)*cps));
+      const nx=lines[j+1],d=Math.min(nx?nx.t-l.t:7,12),cps=Math.max(speed,len/(d*.75));
+      k=Math.min(len,Math.floor((T-l.t)*cps));
     }
-    const key=k+'|'+(age===0);
-    if(e._k!==key){e._k=key;e._s.innerHTML=segHtml(l,k,age===0)}
+    const key=k+'|'+(age===0)+'|'+plain;
+    if(e._k!==key){e._k=key;e._s.innerHTML=segHtml(plain?{segs:[['p',l.text]]}:l,k,age===0)}
     e.className='l'+(age===0?' cur':'');
     e.style.filter=age?`blur(${(age*.9).toFixed(1)}px)`:'none';
     e.style.opacity=age?Math.max(.08,1-age*.13):1;
@@ -675,6 +694,7 @@ function setDisplayStyle(style){
   const chosen=allowed.includes(style)?style:'code';
   [...stage.classList].filter(c=>c.startsWith('style-')).forEach(c=>stage.classList.remove(c));
   if(chosen!=='code')stage.classList.add('style-'+chosen);
+  stage.classList.toggle('plain',!['code','karaoke','center'].includes(chosen));
   $('styleSelect').value=chosen;
   try{localStorage.setItem('codeLyricsStyle',chosen)}catch(e){}
 }
@@ -804,7 +824,7 @@ $('exportVideo').onclick=async()=>{
     });
     recState={recorder,paint:()=>{try{paintStage(ctx,width,height)}catch(e){console.warn('paint failed',e)}}};
     btn.textContent='■ Stop & Save';btn.classList.remove('p');btn.classList.add('on');
-    status.textContent='● Recording… (sound ছাড়া) থামাতে Stop & Save চাপো।';
+    status.textContent='● Recording… (no sound). Press Stop & Save to finish.';
     recState.paint();
     recorder.start(500);
     if(!playing())toggle();
