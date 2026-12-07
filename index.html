@@ -53,6 +53,122 @@ main{display:grid;place-items:center;padding:12px;min-height:0;min-width:0;backg
 #stage.style-minimal .l.cur{color:#fff;text-shadow:0 2px 24px rgba(255,255,255,.35)}
 #stage.style-minimal .l:not(.cur){opacity:.2!important;filter:none!important}
 @keyframes in{from{opacity:0;transform:translateY(.9em) scale(.98);filter:blur(5px)}}
+/* extra lyric styles */
+#stage.style-fall #code{left:8%;right:8%;top:12%;bottom:10%;display:block;filter:none}
+#stage.style-fall .l{position:absolute;left:0;right:0;justify-content:center;text-align:center;transition:none;animation:none;font-weight:700;font-size:1.1em;color:#d8d8d8}
+#stage.style-fall .l i{display:none}
+#stage.style-fall .l span{padding-left:0!important}
+#stage.style-fall .l span span{color:inherit}
+#stage.style-fall .l.cur{color:#ffd23f;text-shadow:0 0 .7em rgba(255,210,63,.45)}
+#stage.style-neon #code{left:8%;right:8%;top:14%;bottom:26%;justify-content:center;align-items:center;gap:.7em;text-align:center;filter:none}
+#stage.style-neon .l{justify-content:center;width:100%;font-weight:700;font-size:1.15em;color:#6b7a80}
+#stage.style-neon .l span span{color:inherit}
+#stage.style-neon .l span{padding-left:0!important}
+#stage.style-neon .l i{display:none}
+#stage.style-neon .l.cur{color:#aff;text-shadow:0 0 6px #0ff,0 0 18px #0ff,0 0 38px #08f}
+#stage.style-neon .l:not(.cur){opacity:.18!important;filter:none!important}
+#stage.style-impact #code{left:6%;right:6%;top:14%;bottom:24%;justify-content:center;align-items:center;text-align:center;filter:none}
+#stage.style-impact .l{justify-content:center;width:100%;font-family:Impact,"Arial Black",sans-serif;font-weight:900;font-size:2.1em;line-height:1.1;letter-spacing:.02em;color:#fff}
+#stage.style-impact .l span span{color:inherit}
+#stage.style-impact .l span{padding-left:0!important}
+#stage.style-impact .l i{display:none}
+#stage.style-impact .l.cur{text-shadow:0 0 .4em rgba(255,255,255,.25)}
+#stage.style-impact .l:not(.cur){display:none}
+#stage.style-terminal #code{left:7%;right:7%;top:14%;bottom:30%;justify-content:flex-end;gap:.3em;filter:none}
+#stage.style-terminal .l{color:#22c55e;font-size:1em}
+#stage.style-terminal .l span span{color:inherit}
+#stage.style-terminal .l span{padding-left:0!important}
+#stage.style-terminal .l.cur{color:#9dffb8;text-shadow:0 0 .5em rgba(60,255,120,.6)}
+#stage.style-terminal .l:not(.cur){opacity:.55!important;filter:none!important}
+#stage.style-subtitle #code{left:8%;right:8%;top:58%;bottom:9%;justify-content:flex-end;align-items:center;gap:.3em;text-align:center;filter:none}
+#stage.style-subtitle .l{justify-content:center;background:rgba(18,18,18,.88);padding:.25em .7em;font-family:Arial,sans-serif;font-weight:600;font-size:1.1em;color:#fff;text-shadow:0 1px 3px #000}
+#stage.style-subtitle .l span span{color:inherit}
+#stage.style-subtitle .l span{padding-left:0!important}
+#stage.style-subtitle .l i{display:none}
+#stage.style-subtitle .l:not(.cur){display:none}
+#stage.style-gold #code{left:10%;right:10%;top:14%;bottom:26%;justify-content:center;align-items:center;gap:.8em;text-align:center;filter:none}
+#stage.style-gold .l{justify-content:center;width:100%;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:1.15em;color:#a8905a;letter-spacing:.03em}
+#stage.style-gold .l span span{color:inherit}
+#stage.style-gold .l span{padding-left:0!important}
+#stage.style-gold .l i{display:none}
+#stage.style-gold .l.cur{color:#f3d98b;text-shadow:0 0 .8em rgba(243,217,139,.45)}
+#stage.style-gold .l:not(.cur){opacity:.28!important;filter:none!important}
+#stage.style-synth #code{left:8%;right:8%;top:14%;bottom:26%;justify-content:center;align-items:center;gap:.7em;text-align:center;filter:none}
+#stage.style-synth .l{justify-content:center;width:100%;font-family:"Arial Black",Impact,sans-serif;font-weight:900;font-style:italic;font-size:1.15em;color:#8a3a86}
+#stage.style-synth .l span span{color:inherit}
+#stage.style-synth .l span{padding-left:0!important}
+#stage.style-synth .l i{display:none}
+#stage.style-synth .l.cur{color:#ff6ad5;text-shadow:3px 3px 0 #00e5ff,0 0 20px rgba(255,80,220,.6)}
+#stage.style-synth .l:not(.cur){opacity:.3!important;filter:none!important}
+#stage.style-paper #code{left:9%;right:9%;top:14%;bottom:26%;justify-content:center;align-items:flex-start;gap:.55em;filter:none}
+#stage.style-paper .l{font-family:Georgia,serif;font-size:1.05em;color:#a19e94;padding:.25em .6em}
+#stage.style-paper .l span span{color:inherit}
+#stage.style-paper .l span{padding-left:0!important}
+#stage.style-paper .l i{display:none}
+#stage.style-paper .l.cur{background:#f4efe4;color:#1c1a17;opacity:1!important}
+#stage.style-paper .l:not(.cur){opacity:.45!important;filter:none!important}
+#stage.style-fire #code{left:8%;right:8%;top:14%;bottom:26%;justify-content:center;align-items:center;gap:.7em;text-align:center;filter:none}
+#stage.style-fire .l{justify-content:center;width:100%;font-weight:800;font-size:1.15em;color:#7a3a1a}
+#stage.style-fire .l span span{color:inherit}
+#stage.style-fire .l span{padding-left:0!important}
+#stage.style-fire .l i{display:none}
+#stage.style-fire .l.cur{color:#ffc266;text-shadow:0 0 6px #ff7a00,0 -4px 16px #ff3d00,0 -10px 32px rgba(255,60,0,.6)}
+#stage.style-fire .l:not(.cur){opacity:.28!important;filter:none!important}
+#stage.style-ice #code{left:8%;right:8%;top:14%;bottom:26%;justify-content:center;align-items:center;gap:.7em;text-align:center;filter:none}
+#stage.style-ice .l{justify-content:center;width:100%;font-weight:300;letter-spacing:.12em;font-size:1.1em;color:#5d7a8c}
+#stage.style-ice .l span span{color:inherit}
+#stage.style-ice .l span{padding-left:0!important}
+#stage.style-ice .l i{display:none}
+#stage.style-ice .l.cur{color:#e6f7ff;text-shadow:0 0 10px #7fd0ff,0 0 30px #3aa0ff}
+#stage.style-ice .l:not(.cur){opacity:.3!important;filter:none!important}
+#stage.style-spot #code{left:9%;right:9%;top:14%;bottom:24%;justify-content:center;gap:.5em;filter:none}
+#stage.style-spot .l{font-family:Arial,sans-serif;font-weight:700;font-size:.95em;color:#7a7a7a;padding-left:.7em;border-left:4px solid transparent}
+#stage.style-spot .l span span{color:inherit}
+#stage.style-spot .l span{padding-left:0!important}
+#stage.style-spot .l i{display:none}
+#stage.style-spot .l.cur{font-size:1.4em;color:#fff;border-left-color:#ffd23f}
+#stage.style-spot .l:not(.cur){opacity:.55!important;filter:none!important}
+#stage.style-stack #code{left:9%;right:9%;top:14%;bottom:22%;justify-content:center;gap:.5em;filter:none}
+#stage.style-stack .l{font-family:Arial,sans-serif;font-weight:800;font-size:1.3em;line-height:1.15;color:#fff}
+#stage.style-stack .l span span{color:inherit}
+#stage.style-stack .l span{padding-left:0!important}
+#stage.style-stack .l i{display:none}
+#stage.style-stack .l:not(.cur){opacity:.3!important;filter:none!important}
+#stage.style-glitch #code{left:8%;right:8%;top:14%;bottom:26%;justify-content:center;align-items:center;gap:.7em;text-align:center;filter:none}
+#stage.style-glitch .l{justify-content:center;width:100%;font-weight:700;font-size:1.1em;color:#ddd}
+#stage.style-glitch .l span span{color:inherit}
+#stage.style-glitch .l span{padding-left:0!important}
+#stage.style-glitch .l i{display:none}
+#stage.style-glitch .l.cur{color:#fff;text-shadow:3px 0 #ff2bd6,-3px 0 #00f0ff,0 0 14px rgba(255,255,255,.4)}
+#stage.style-glitch .l:not(.cur){opacity:.25!important;filter:none!important}
+#stage.style-pop #code{left:8%;right:8%;top:14%;bottom:26%;justify-content:center;align-items:center;gap:.7em;text-align:center;filter:none}
+#stage.style-pop .l{justify-content:center;font-family:Arial,sans-serif;font-weight:800;font-size:1.1em;color:#888;padding:.2em .8em}
+#stage.style-pop .l span span{color:inherit}
+#stage.style-pop .l span{padding-left:0!important}
+#stage.style-pop .l i{display:none}
+#stage.style-pop .l.cur{background:#ffd23f;color:#000;opacity:1!important}
+#stage.style-pop .l:not(.cur){opacity:.35!important;filter:none!important}
+#stage.style-matrix #code{left:7%;right:7%;top:14%;bottom:28%;justify-content:flex-end;gap:.35em;filter:none}
+#stage.style-matrix .l{color:#0b7a2a;font-size:1em;text-shadow:0 0 .4em rgba(0,255,70,.35)}
+#stage.style-matrix .l span span{color:inherit}
+#stage.style-matrix .l span{padding-left:0!important}
+#stage.style-matrix .l i{display:none}
+#stage.style-matrix .l.cur{color:#c8ffd6;text-shadow:0 0 .6em #00ff46,0 0 1.4em rgba(0,255,70,.6)}
+#stage.style-matrix .l:not(.cur){filter:none!important}
+#stage.style-script #code{left:8%;right:8%;top:14%;bottom:26%;justify-content:center;align-items:center;gap:.7em;text-align:center;filter:none}
+#stage.style-script .l{justify-content:center;width:100%;font-family:"Brush Script MT","Segoe Script",cursive;font-size:1.5em;color:#8a8a8a}
+#stage.style-script .l span span{color:inherit}
+#stage.style-script .l span{padding-left:0!important}
+#stage.style-script .l i{display:none}
+#stage.style-script .l.cur{color:#fff;text-shadow:0 0 .6em rgba(255,255,255,.4)}
+#stage.style-script .l:not(.cur){opacity:.3!important;filter:none!important}
+#stage.style-bar #code{left:8%;right:8%;top:14%;bottom:24%;justify-content:center;align-items:stretch;gap:.35em;filter:none}
+#stage.style-bar .l{font-family:Arial,sans-serif;font-weight:700;font-size:1.05em;color:#8a8a8a;padding:.35em .7em}
+#stage.style-bar .l span span{color:inherit}
+#stage.style-bar .l span{padding-left:0!important}
+#stage.style-bar .l i{display:none}
+#stage.style-bar .l.cur{background:#ff3b3b;color:#fff;opacity:1!important}
+#stage.style-bar .l:not(.cur){opacity:.55!important;filter:none!important}
 .k{color:var(--red)}.s{color:var(--yel)}.v{color:#f4f4f4}.o{color:#8a8a90}.c{color:#6b6b72}.y{color:var(--yel)}
 .cu{display:inline-block;width:.55em;height:1.05em;background:var(--red);vertical-align:-.15em;margin-left:1px;box-shadow:0 0 .7em var(--red);animation:bl 1s steps(1) infinite}
 @keyframes bl{50%{opacity:0}}
@@ -80,7 +196,7 @@ main{display:grid;place-items:center;padding:12px;min-height:0;min-width:0;backg
   <div class="row"><button id="play">▶ Play</button><button id="gen" class="p">Load URL</button></div>
   <div class="row"><button id="retry">↻ Retry Lyrics</button><button id="manual">Manual Lyrics</button></div>
   <div class="row"><button id="compile">Generate Timed Lyrics</button></div>
-  <div><label>Lyrics display style</label><select id="styleSelect" style="width:100%;background:#000;color:var(--ink);border:1px solid var(--line);padding:8px;font:inherit;border-radius:3px"><option value="code">01 · Cinematic Code</option><option value="karaoke">02 · Karaoke Highlight</option><option value="center">03 · Center Stage</option><option value="minimal">04 · Minimal Focus</option></select></div>
+  <div><label>Lyrics display style</label><select id="styleSelect" style="width:100%;background:#000;color:var(--ink);border:1px solid var(--line);padding:8px;font:inherit;border-radius:3px"><option value="code">01 · Cinematic Code</option><option value="karaoke">02 · Karaoke Highlight</option><option value="center">03 · Center Stage</option><option value="minimal">04 · Minimal Focus</option><option value="fall">21 · Slow Fall (উপর থেকে আস্তে নিচে)</option><option value="neon">05 · Neon Glow</option><option value="impact">06 · Big Impact</option><option value="terminal">07 · Green Terminal</option><option value="subtitle">08 · Movie Subtitle</option><option value="gold">09 · Gold Elegant</option><option value="synth">10 · Retro Synthwave</option><option value="paper">11 · Paper Note</option><option value="fire">12 · Fire</option><option value="ice">13 · Ice</option><option value="spot">14 · Spotlight Left</option><option value="stack">15 · Stack Fade</option><option value="glitch">16 · Glitch</option><option value="pop">17 · Pop Highlight</option><option value="matrix">18 · Matrix</option><option value="script">19 · Script Cursive</option><option value="bar">20 · Highlight Bar</option></select></div>
   <div class="row"><button id="exportVideo" class="p">● Record Video</button></div>
   <div id="exportStatus" style="color:var(--mute);font-size:11px">Record Video চাপলে শুধু video (sound ছাড়া) record হবে। আবার চাপলে stop হয়ে file save হবে।</div>
   <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
@@ -359,11 +475,24 @@ function segHtml(l,k,cursor){
   for(const[c,s]of l.segs){if(left<=0)break;const p=s.slice(0,left);left-=p.length;out+=`<span class="${c}">${esc(p)}</span>`}
   return out+(cursor?'<span class="cu"></span>':'');
 }
+const FALL_LIFE=14; // seconds a line takes to drift from top to bottom
+function applyFall(){
+  if(!stage.classList.contains('style-fall'))return;
+  const H=codeEl.clientHeight;
+  for(const k in els){
+    const e=els[k],l=lines[k];
+    if(k==='p'||!l){e.style.top='0px';continue}
+    const p=Math.max(0,Math.min(1,(T-l.t)/FALL_LIFE));
+    e.style.top=(p*Math.max(0,H-e.offsetHeight)).toFixed(1)+'px';
+    e.style.filter='none';
+    e.style.opacity=Math.max(0,Math.min(1,(T-l.t)/.5+.15)*(1-Math.pow(p,2.2))).toFixed(3);
+  }
+}
 function renderCode(){
   if(lyricsMode==='plain')return;
   let i=-1;for(let j=0;j<lines.length;j++){if(lines[j].t<=T)i=j;else break}
   if(i!==cur){if(i>cur)pulse=1;cur=i}
-  const lo=Math.max(0,cur-8),hi=Math.max(cur,0);
+  const lo=Math.max(0,cur-(stage.classList.contains('style-fall')?30:8)),hi=Math.max(cur,0);
   for(const k in els)if(k<lo||k>hi||cur<0){els[k].remove();delete els[k]}
   if(cur<0){
     let e=els.p;if(!e){e=els.p=document.createElement('div');e.className='l cur';e.innerHTML='<i>01</i><span><span class="c">'+(lines.length?'// waiting for first line':'// paste lyrics, then press Generate')+'</span><span class="cu"></span></span>';codeEl.appendChild(e)}
@@ -386,6 +515,7 @@ function renderCode(){
     e.style.filter=age?`blur(${(age*.9).toFixed(1)}px)`:'none';
     e.style.opacity=age?Math.max(.08,1-age*.13):1;
   }
+  applyFall();
 }
 
 /* ---------- grain ---------- */
@@ -540,9 +670,9 @@ $('clr').onclick=()=>{
 $('gen').insertAdjacentHTML('afterend','');
 
 function setDisplayStyle(style){
-  const allowed=['code','karaoke','center','minimal'];
+  const allowed=[...$('styleSelect').options].map(o=>o.value);
   const chosen=allowed.includes(style)?style:'code';
-  stage.classList.remove('style-karaoke','style-center','style-minimal');
+  [...stage.classList].filter(c=>c.startsWith('style-')).forEach(c=>stage.classList.remove(c));
   if(chosen!=='code')stage.classList.add('style-'+chosen);
   $('styleSelect').value=chosen;
   try{localStorage.setItem('codeLyricsStyle',chosen)}catch(e){}
