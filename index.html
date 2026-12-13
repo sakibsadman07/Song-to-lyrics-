@@ -10,176 +10,51 @@
 html,body{height:100%}
 body{background:#050505;color:var(--ink);font:13px/1.4 "JetBrains Mono","Fira Code",ui-monospace,Menlo,Consolas,monospace;display:grid;grid-template-columns:350px 1fr;overflow:hidden}
 aside{background:var(--panel);border-right:1px solid var(--line);padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
-h1{font-size:26px;font-weight:800;color:var(--red);line-height:1.2}h1 span{color:var(--mute);font-weight:400}
+h1{font-size:15px;font-weight:700;color:var(--red)}h1 span{color:var(--mute);font-weight:400}
 label{color:var(--mute);font-size:11px;display:block;margin-bottom:3px}
 input[type=text],textarea{width:100%;background:#000;border:1px solid var(--line);color:var(--ink);padding:8px;font:inherit;border-radius:3px}
 textarea{height:210px;resize:vertical;line-height:1.5}
 input:focus,textarea:focus,button:focus-visible{outline:1px solid var(--red)}
 button{background:#151517;color:var(--ink);border:1px solid var(--line);padding:7px 10px;font:inherit;cursor:pointer;border-radius:3px}
-button:hover{border-color:var(--red)}button:disabled{opacity:.45;cursor:wait}button.p{background:var(--red);color:#000;border-color:var(--red);font-weight:700}
+button:hover{border-color:var(--red)}button.p{background:var(--red);color:#000;border-color:var(--red);font-weight:700}
 button.on{border-color:var(--yel);color:var(--yel)}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
 input[type=range]{width:100%;accent-color:var(--red)}
-input.num{width:70px;background:#000;border:1px solid var(--line);color:var(--yel);padding:3px 6px;font:inherit;border-radius:3px;text-align:center}
 #yt{width:100%;aspect-ratio:16/9;background:#000;border:1px solid var(--line)}#yt iframe{width:100%;height:100%}
 #title{color:var(--yel);font-size:12px;min-height:16px;word-break:break-word}
 #msg{color:var(--mute);font-size:11px;min-height:15px}
-  #autoStatus{color:var(--yel);font-size:11px;min-height:15px;word-break:break-word}
-  #artistConfirm{border:1px solid var(--line);padding:8px;display:grid;gap:6px}
-  #artistConfirm[hidden]{display:none}
-  #artistConfirm input{width:100%;background:#000;border:1px solid var(--line);color:var(--ink);padding:7px;font:inherit;border-radius:3px}
 main{display:grid;place-items:center;padding:12px;min-height:0;min-width:0;background:#020202}
 #stage{position:relative;background:#000;overflow:hidden;border:1px solid #1a1a1c;container-type:size;cursor:pointer}
 #stage.land{aspect-ratio:16/9;width:min(100%,calc((100vh - 24px)*1.7778))}
 #stage.port{aspect-ratio:9/16;height:min(calc(100vh - 24px),calc((100vw - 400px)*1.7778))}
 #stage:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border:0}
 #cam{position:absolute;inset:0;will-change:transform;transform-origin:50% 55%}
-#code{position:absolute;left:7%;right:7%;top:12%;bottom:36%;display:flex;flex-direction:column;justify-content:flex-end;gap:.35em;overflow:hidden;filter:blur(.35px)}
-.l{min-height:1.4em;display:flex;gap:1.4em;white-space:pre-wrap;word-break:break-word;color:#f1f1f1;transition:filter .6s,opacity .6s,background .3s,color .3s;animation:in .55s cubic-bezier(.2,.8,.2,1)}
+#code{position:absolute;inset:0;overflow:hidden;filter:blur(.35px)}#stack{position:absolute;left:7%;right:7%;top:0;display:flex;flex-direction:column;gap:.35em}#band{position:absolute;left:-12%;right:-12%;display:none;border-block:1px solid var(--bd);background:var(--bd)}.tab{display:none}
+.l{display:flex;gap:1.4em;white-space:pre-wrap;word-break:break-word;color:var(--v,#f1f1f1);transition:filter .6s,opacity .6s;animation:in .55s cubic-bezier(.2,.8,.2,1)}
 .l i{font-style:normal;color:#4b4b50;min-width:2.6em;text-align:right;flex:none}
 .l.cur{text-shadow:0 0 .6em rgba(255,70,60,.55),0 0 1.6em rgba(255,60,40,.25)}
-/* Four selectable lyric presentation styles */
-#stage.style-karaoke #code{left:9%;right:9%;top:12%;bottom:30%;justify-content:center;gap:.7em}
-#stage.style-karaoke .l{font-size:1.12em;opacity:.34!important;filter:none!important}
-#stage.style-karaoke .l.cur{opacity:1!important;color:#fff;background:linear-gradient(90deg,rgba(255,59,59,.22),rgba(255,210,63,.10));border-left:3px solid var(--red);padding:.28em .5em;text-shadow:0 0 18px rgba(255,60,60,.5)}
-#stage.style-karaoke .l.cur span span{color:var(--yel)}
-#stage.style-center #code{left:8%;right:8%;top:12%;bottom:25%;justify-content:center;align-items:center;gap:.6em;text-align:center}
-#stage.style-center .l{justify-content:center;width:100%;font-size:1.05em;letter-spacing:.02em}
-#stage.style-center .l i{display:none}
-#stage.style-center .l.cur{color:var(--yel);text-shadow:0 0 22px rgba(255,210,63,.45);transform:scale(1.035)}
-#stage.style-minimal #code{left:12%;right:12%;top:15%;bottom:25%;justify-content:center;gap:.9em;filter:none}
-#stage.style-minimal .l{font-family:Arial,sans-serif;font-weight:600;letter-spacing:.015em;font-size:1.12em}
-#stage.style-minimal .l i{display:none}
-#stage.style-minimal .l.cur{color:#fff;text-shadow:0 2px 24px rgba(255,255,255,.35)}
-#stage.style-minimal .l:not(.cur){opacity:.2!important;filter:none!important}
 @keyframes in{from{opacity:0;transform:translateY(.9em) scale(.98);filter:blur(5px)}}
-/* extra lyric styles */
-#stage.plain .l i{display:none}
-#stage.plain .l span{padding-left:0!important}
-#stage.plain .l span span{color:inherit}
-#stage.style-fall #code{left:8%;right:8%;top:12%;bottom:10%;display:block;filter:none}
-#stage.style-fall .l{position:absolute;left:0;right:0;justify-content:center;text-align:center;transition:none;animation:none;font-weight:700;font-size:1.1em;color:#d8d8d8}
-#stage.style-fall .l i{display:none}
-#stage.style-fall .l span{padding-left:0!important}
-#stage.style-fall .l span span{color:inherit}
-#stage.style-fall .l.cur{color:#ffd23f;text-shadow:0 0 .7em rgba(255,210,63,.45)}
-#stage.style-neon #code{left:8%;right:8%;top:14%;bottom:26%;justify-content:center;align-items:center;gap:.7em;text-align:center;filter:none}
-#stage.style-neon .l{justify-content:center;width:100%;font-weight:700;font-size:1.15em;color:#6b7a80}
-#stage.style-neon .l span span{color:inherit}
-#stage.style-neon .l span{padding-left:0!important}
-#stage.style-neon .l i{display:none}
-#stage.style-neon .l.cur{color:#aff;text-shadow:0 0 6px #0ff,0 0 18px #0ff,0 0 38px #08f}
-#stage.style-neon .l:not(.cur){opacity:.18!important;filter:none!important}
-#stage.style-impact #code{left:6%;right:6%;top:14%;bottom:24%;justify-content:center;align-items:center;text-align:center;filter:none}
-#stage.style-impact .l{justify-content:center;width:100%;font-family:Impact,"Arial Black",sans-serif;font-weight:900;font-size:2.1em;line-height:1.1;letter-spacing:.02em;color:#fff}
-#stage.style-impact .l span span{color:inherit}
-#stage.style-impact .l span{padding-left:0!important}
-#stage.style-impact .l i{display:none}
-#stage.style-impact .l.cur{text-shadow:0 0 .4em rgba(255,255,255,.25)}
-#stage.style-impact .l:not(.cur){display:none}
-#stage.style-terminal #code{left:7%;right:7%;top:14%;bottom:30%;justify-content:flex-end;gap:.3em;filter:none}
-#stage.style-terminal .l{color:#22c55e;font-size:1em}
-#stage.style-terminal .l span span{color:inherit}
-#stage.style-terminal .l span{padding-left:0!important}
-#stage.style-terminal .l.cur{color:#9dffb8;text-shadow:0 0 .5em rgba(60,255,120,.6)}
-#stage.style-terminal .l:not(.cur){opacity:.55!important;filter:none!important}
-#stage.style-subtitle #code{left:8%;right:8%;top:58%;bottom:9%;justify-content:flex-end;align-items:center;gap:.3em;text-align:center;filter:none}
-#stage.style-subtitle .l{justify-content:center;background:rgba(18,18,18,.88);padding:.25em .7em;font-family:Arial,sans-serif;font-weight:600;font-size:1.1em;color:#fff;text-shadow:0 1px 3px #000}
-#stage.style-subtitle .l span span{color:inherit}
-#stage.style-subtitle .l span{padding-left:0!important}
-#stage.style-subtitle .l i{display:none}
-#stage.style-subtitle .l:not(.cur){display:none}
-#stage.style-gold #code{left:10%;right:10%;top:14%;bottom:26%;justify-content:center;align-items:center;gap:.8em;text-align:center;filter:none}
-#stage.style-gold .l{justify-content:center;width:100%;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:1.15em;color:#a8905a;letter-spacing:.03em}
-#stage.style-gold .l span span{color:inherit}
-#stage.style-gold .l span{padding-left:0!important}
-#stage.style-gold .l i{display:none}
-#stage.style-gold .l.cur{color:#f3d98b;text-shadow:0 0 .8em rgba(243,217,139,.45)}
-#stage.style-gold .l:not(.cur){opacity:.28!important;filter:none!important}
-#stage.style-synth #code{left:8%;right:8%;top:14%;bottom:26%;justify-content:center;align-items:center;gap:.7em;text-align:center;filter:none}
-#stage.style-synth .l{justify-content:center;width:100%;font-family:"Arial Black",Impact,sans-serif;font-weight:900;font-style:italic;font-size:1.15em;color:#8a3a86}
-#stage.style-synth .l span span{color:inherit}
-#stage.style-synth .l span{padding-left:0!important}
-#stage.style-synth .l i{display:none}
-#stage.style-synth .l.cur{color:#ff6ad5;text-shadow:3px 3px 0 #00e5ff,0 0 20px rgba(255,80,220,.6)}
-#stage.style-synth .l:not(.cur){opacity:.3!important;filter:none!important}
-#stage.style-paper #code{left:9%;right:9%;top:14%;bottom:26%;justify-content:center;align-items:flex-start;gap:.55em;filter:none}
-#stage.style-paper .l{font-family:Georgia,serif;font-size:1.05em;color:#a19e94;padding:.25em .6em}
-#stage.style-paper .l span span{color:inherit}
-#stage.style-paper .l span{padding-left:0!important}
-#stage.style-paper .l i{display:none}
-#stage.style-paper .l.cur{background:#f4efe4;color:#1c1a17;opacity:1!important}
-#stage.style-paper .l:not(.cur){opacity:.45!important;filter:none!important}
-#stage.style-fire #code{left:8%;right:8%;top:14%;bottom:26%;justify-content:center;align-items:center;gap:.7em;text-align:center;filter:none}
-#stage.style-fire .l{justify-content:center;width:100%;font-weight:800;font-size:1.15em;color:#7a3a1a}
-#stage.style-fire .l span span{color:inherit}
-#stage.style-fire .l span{padding-left:0!important}
-#stage.style-fire .l i{display:none}
-#stage.style-fire .l.cur{color:#ffc266;text-shadow:0 0 6px #ff7a00,0 -4px 16px #ff3d00,0 -10px 32px rgba(255,60,0,.6)}
-#stage.style-fire .l:not(.cur){opacity:.28!important;filter:none!important}
-#stage.style-ice #code{left:8%;right:8%;top:14%;bottom:26%;justify-content:center;align-items:center;gap:.7em;text-align:center;filter:none}
-#stage.style-ice .l{justify-content:center;width:100%;font-weight:300;letter-spacing:.12em;font-size:1.1em;color:#5d7a8c}
-#stage.style-ice .l span span{color:inherit}
-#stage.style-ice .l span{padding-left:0!important}
-#stage.style-ice .l i{display:none}
-#stage.style-ice .l.cur{color:#e6f7ff;text-shadow:0 0 10px #7fd0ff,0 0 30px #3aa0ff}
-#stage.style-ice .l:not(.cur){opacity:.3!important;filter:none!important}
-#stage.style-spot #code{left:9%;right:9%;top:14%;bottom:24%;justify-content:center;gap:.5em;filter:none}
-#stage.style-spot .l{font-family:Arial,sans-serif;font-weight:700;font-size:.95em;color:#7a7a7a;padding-left:.7em;border-left:4px solid transparent}
-#stage.style-spot .l span span{color:inherit}
-#stage.style-spot .l span{padding-left:0!important}
-#stage.style-spot .l i{display:none}
-#stage.style-spot .l.cur{font-size:1.4em;color:#fff;border-left-color:#ffd23f}
-#stage.style-spot .l:not(.cur){opacity:.55!important;filter:none!important}
-#stage.style-stack #code{left:9%;right:9%;top:14%;bottom:22%;justify-content:center;gap:.5em;filter:none}
-#stage.style-stack .l{font-family:Arial,sans-serif;font-weight:800;font-size:1.3em;line-height:1.15;color:#fff}
-#stage.style-stack .l span span{color:inherit}
-#stage.style-stack .l span{padding-left:0!important}
-#stage.style-stack .l i{display:none}
-#stage.style-stack .l:not(.cur){opacity:.3!important;filter:none!important}
-#stage.style-glitch #code{left:8%;right:8%;top:14%;bottom:26%;justify-content:center;align-items:center;gap:.7em;text-align:center;filter:none}
-#stage.style-glitch .l{justify-content:center;width:100%;font-weight:700;font-size:1.1em;color:#ddd}
-#stage.style-glitch .l span span{color:inherit}
-#stage.style-glitch .l span{padding-left:0!important}
-#stage.style-glitch .l i{display:none}
-#stage.style-glitch .l.cur{color:#fff;text-shadow:3px 0 #ff2bd6,-3px 0 #00f0ff,0 0 14px rgba(255,255,255,.4)}
-#stage.style-glitch .l:not(.cur){opacity:.25!important;filter:none!important}
-#stage.style-pop #code{left:8%;right:8%;top:14%;bottom:26%;justify-content:center;align-items:center;gap:.7em;text-align:center;filter:none}
-#stage.style-pop .l{justify-content:center;font-family:Arial,sans-serif;font-weight:800;font-size:1.1em;color:#888;padding:.2em .8em}
-#stage.style-pop .l span span{color:inherit}
-#stage.style-pop .l span{padding-left:0!important}
-#stage.style-pop .l i{display:none}
-#stage.style-pop .l.cur{background:#ffd23f;color:#000;opacity:1!important}
-#stage.style-pop .l:not(.cur){opacity:.35!important;filter:none!important}
-#stage.style-matrix #code{left:7%;right:7%;top:14%;bottom:28%;justify-content:flex-end;gap:.35em;filter:none}
-#stage.style-matrix .l{color:#0b7a2a;font-size:1em;text-shadow:0 0 .4em rgba(0,255,70,.35)}
-#stage.style-matrix .l span span{color:inherit}
-#stage.style-matrix .l span{padding-left:0!important}
-#stage.style-matrix .l i{display:none}
-#stage.style-matrix .l.cur{color:#c8ffd6;text-shadow:0 0 .6em #00ff46,0 0 1.4em rgba(0,255,70,.6)}
-#stage.style-matrix .l:not(.cur){filter:none!important}
-#stage.style-script #code{left:8%;right:8%;top:14%;bottom:26%;justify-content:center;align-items:center;gap:.7em;text-align:center;filter:none}
-#stage.style-script .l{justify-content:center;width:100%;font-family:"Brush Script MT","Segoe Script",cursive;font-size:1.5em;color:#8a8a8a}
-#stage.style-script .l span span{color:inherit}
-#stage.style-script .l span{padding-left:0!important}
-#stage.style-script .l i{display:none}
-#stage.style-script .l.cur{color:#fff;text-shadow:0 0 .6em rgba(255,255,255,.4)}
-#stage.style-script .l:not(.cur){opacity:.3!important;filter:none!important}
-#stage.style-bar #code{left:8%;right:8%;top:14%;bottom:24%;justify-content:center;align-items:stretch;gap:.35em;filter:none}
-#stage.style-bar .l{font-family:Arial,sans-serif;font-weight:700;font-size:1.05em;color:#8a8a8a;padding:.35em .7em}
-#stage.style-bar .l span span{color:inherit}
-#stage.style-bar .l span{padding-left:0!important}
-#stage.style-bar .l i{display:none}
-#stage.style-bar .l.cur{background:#ff3b3b;color:#fff;opacity:1!important}
-#stage.style-bar .l:not(.cur){opacity:.55!important;filter:none!important}
-.k{color:var(--red)}.s{color:var(--yel)}.v{color:#f4f4f4}.o{color:#8a8a90}.c{color:#6b6b72}.y{color:var(--yel)}
-.cu{display:inline-block;width:.55em;height:1.05em;background:var(--red);vertical-align:-.15em;margin-left:1px;box-shadow:0 0 .7em var(--red);animation:bl 1s steps(1) infinite}
+.k{color:var(--k,var(--red))}.s,.y{color:var(--s,var(--yel))}.v{color:var(--v,#f4f4f4)}.o{color:var(--o,#8a8a90)}.c{color:var(--cc,#6b6b72)}.f{color:var(--f,#f4f4f4)}.i{color:var(--k,var(--red));font-style:italic}
+.cu{display:inline-block;width:.55em;height:1.05em;background:var(--cu,var(--red));vertical-align:-.15em;margin-left:1px;box-shadow:0 0 .7em var(--cu,var(--red));animation:bl 1s steps(1) infinite}
 @keyframes bl{50%{opacity:0}}
-#hud{position:absolute;left:4%;right:4%;top:3%;color:#55555b;font-size:.8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud{position:absolute;left:4%;top:3%;color:#55555b;font-size:.8em}
 #three,#grain,#vig{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #grain{mix-blend-mode:screen;opacity:.07;image-rendering:pixelated}
 #vig{background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.65) 100%)}
-@media(max-width:800px){#lyr{width:50%}body{grid-template-columns:1fr;overflow:auto;height:auto}main{padding:8px}#stage.land{width:100%}#stage.port{height:80vh}aside{border-right:0}}
+#stage[data-th^=e]{transition:background 2.5s}
+#stage[data-th=elight]{background:radial-gradient(ellipse at 30% 15%,#fff,#e9eef3 60%,#dde5ee);--k:#2f7fc1;--s:#c8573a;--f:#16a0b4;--v:#2a2f38;--o:#8a94a3;--cc:#a3acb8;--cu:#13b5cc;--bd:rgba(110,170,225,.2);--tab:#e6edf4;--tx:#5b6574}
+#stage[data-th=edark]{background:radial-gradient(ellipse at 70% 85%,#0d2236,#04080f 65%);--k:#4aa3ff;--s:#ff7a59;--f:#2fd0e6;--v:#e9f1fa;--o:#7d8aa0;--cc:#6a7890;--cu:#19d3ea;--bd:rgba(60,140,220,.2);--tab:#13202f;--tx:#9fb0c6}
+#stage[data-th^=e] #band{display:block}#stage[data-th^=e] .l i{display:none}#stage[data-th^=e] .l.cur{text-shadow:none}
+#stage[data-th^=e] .tab{display:inline-flex;align-items:center;gap:.5em;background:var(--tab);color:var(--tx);padding:.3em .8em;border-radius:.5em;font-size:.8em;margin:0 0 1.2em 30%}
+.tab b{width:.6em;height:.6em;border-radius:50%;background:#ff5f57}.tab b:nth-child(2){background:#febc2e}.tab b:nth-child(3){background:#28c840}
+#stage[data-th=elight] #grain{mix-blend-mode:multiply;opacity:.05}
+#stage[data-th=elight] #vig{background:radial-gradient(ellipse at 50% 50%,transparent 60%,rgba(120,140,160,.25) 100%)}
+#stage[data-th^=e] #hud{display:none}
+#ast{font-size:12px;line-height:1.4}
+#stage[data-th=ematrix]{background:radial-gradient(ellipse at 50% 70%,#05260f,#010603 70%);--k:#00ff66;--s:#c4ff4d;--f:#2dffb8;--v:#c9ffdc;--o:#2f9a5a;--cc:#2b7048;--cu:#00ff66;--bd:rgba(0,255,100,.11);--tab:#06180d;--tx:#5fd48c}
+#stage[data-th=ematrix] .l.cur{text-shadow:0 0 .55em rgba(0,255,100,.65),0 0 1.4em rgba(0,255,100,.3)}
+#stage[data-th=ematrix] #vig{background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.7) 100%)}
+@media(max-width:800px){body{grid-template-columns:1fr;overflow:auto;height:auto}main{padding:8px}#stage.land{width:100%}#stage.port{height:80vh}aside{border-right:0}}
 @media(prefers-reduced-motion:reduce){.l{animation:none}}
 </style>
 </head>
@@ -189,32 +64,24 @@ main{display:grid;place-items:center;padding:12px;min-height:0;min-width:0;backg
   <div><label>YouTube URL</label><input id="url" type="text" placeholder="https://www.youtube.com/watch?v=..."></div>
   <div id="yt"></div>
   <div id="title">// no song loaded</div>
-  <div id="autoStatus" aria-live="polite">// Auto Lyrics: waiting for a YouTube song</div>
-  <div id="artistConfirm" hidden>
-    <label>Confirm song details</label>
-    <input id="artistInput" type="text" placeholder="Artist name">
-    <input id="trackInput" type="text" placeholder="Song title">
-    <div class="row"><button id="confirmSong" class="p">Search lyrics</button><button id="cancelConfirm">Cancel</button></div>
-  </div>
-  <div class="row"><button id="play">▶ Play</button><button id="gen" class="p">Load URL</button></div>
-  <div class="row"><button id="retry">↻ Retry Lyrics</button><button id="manual">Manual Lyrics</button></div>
-  <div class="row"><button id="compile">Generate Timed Lyrics</button></div>
-  <div><label>Lyrics display style</label><select id="styleSelect" style="width:100%;background:#000;color:var(--ink);border:1px solid var(--line);padding:8px;font:inherit;border-radius:3px"><option value="code">01 · Cinematic Code</option><option value="karaoke">02 · Karaoke Highlight</option><option value="center">03 · Center Stage</option><option value="minimal">04 · Minimal Focus</option><option value="neon">05 · Neon Glow</option><option value="impact">06 · Big Impact</option><option value="terminal">07 · Green Terminal</option><option value="subtitle">08 · Movie Subtitle</option><option value="gold">09 · Gold Elegant</option><option value="synth">10 · Retro Synthwave</option><option value="paper">11 · Paper Note</option><option value="fire">12 · Fire</option><option value="ice">13 · Ice</option><option value="spot">14 · Spotlight Left</option><option value="stack">15 · Stack Fade</option><option value="glitch">16 · Glitch</option><option value="pop">17 · Pop Highlight</option><option value="matrix">18 · Matrix</option><option value="script">19 · Script Cursive</option><option value="bar">20 · Highlight Bar</option><option value="fall">21 · Slow Fall (top to bottom)</option></select></div>
-  <div class="row"><button id="exportVideo" class="p">● Record Video</button></div>
-  <div id="exportStatus" style="color:var(--mute);font-size:11px">Press Record Video to record the lyrics video (no sound). Press again to stop and save the file.</div>
+  <div class="row"><button id="play">▶ Play</button><button id="gen" class="p">Generate</button></div>
   <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
-  <div><label>Lyrics — synced LRC or manually timestamped lines: [0:12.5] text</label>
-  <textarea id="lyr" spellcheck="false" placeholder="Lyrics will appear here automatically. For manual timing, add timestamps such as [0:12.5] before each line."></textarea></div>
+  <div id="auto"><label>Auto Lyrics (LRCLIB)</label><b id="ast">Idle — paste a YouTube URL and press Play/Generate</b>
+<div class="row" style="margin-top:6px"><input id="art" type="text" placeholder="Artist"><input id="song" type="text" placeholder="Song"></div>
+<div class="row" style="margin-top:6px"><button id="retry">↻ Retry</button><button id="man">✎ Manual</button></div></div>
+<div><label>Lyrics — one per line. Optional timestamps: [0:12.5] text</label>
+  <textarea id="lyr" spellcheck="false" placeholder="Lyrics appear here automatically (LRCLIB). Or paste your own, one line per row."></textarea></div>
   <div class="row"><button id="stamp" title="Stamp current time onto the line where your cursor is, then jump to the next line">⏱ Stamp line</button><button id="clr">Clear stamps</button></div>
-  <div><label>Typing speed: <input id="vSp" class="num" type="number" inputmode="numeric" min="8" max="90" value="30"> chars/s</label><input id="sp" type="range" min="8" max="90" value="30"></div>
-  <div><label>Font size: <input id="vFs" class="num" type="number" inputmode="numeric" min="12" max="44" value="22"></label><input id="fs" type="range" min="12" max="44" value="22"></div>
+  <div><label>Typing speed: <b id="vSp">30</b> chars/s</label><input id="sp" type="range" min="8" max="90" value="30"></div>
+  <div><label>Font size: <b id="vFs">22</b></label><input id="fs" type="range" min="12" max="44" value="22"></div>
   <div class="row"><button id="bug" class="on">🪲 Insect ON</button><button id="fsb">⛶ Fullscreen</button></div>
+  <div class="row" id="themes"><button data-t="ematrix" class="on">Matrix</button><button data-t="noir">Noir</button><button data-t="elight">Light</button><button data-t="edark">Dark</button><button data-t="fade">Fade</button></div>
   <div class="row"><button id="rl" class="on">16:9</button><button id="rp">9:16</button></div>
-  <div id="msg">Paste a YouTube URL and press Play. Lyrics are fetched automatically when available.</div>
+  <div id="msg">No video? Press Play to run the preview with a built-in clock.</div>
 </aside>
 <main>
-  <div id="stage" class="land">
-    <div id="cam"><div id="hud"></div><div id="code"></div></div>
+  <div id="stage" class="land" data-th="ematrix">
+    <div id="cam"><div id="hud"></div><div id="code"><div id="band"></div><div id="stack"></div></div></div>
     <canvas id="three"></canvas>
     <canvas id="grain" width="200" height="200"></canvas>
     <div id="vig"></div>
@@ -224,268 +91,86 @@ main{display:grid;place-items:center;padding:12px;min-height:0;min-width:0;backg
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const stage=$('stage'),codeEl=$('code'),cam=$('cam');
-let bdur=0,player=null,ready=false,lines=[],cur=-1,T=0,virt={on:false},bugOn=true,fsz=22,speed=30,pulse=0,dragging=false,dur=0;
-let lyricsMode='none', lastLookupVideoId='', lookupBusy=false, lookupToken=0, detectedSong=null, manualMode=false;
+const stage=$('stage'),codeEl=$('stack'),wrap=$('code'),cam=$('cam');
+let fdt=.016,lastDet=0,sy=0,theme='ematrix',manualLock=false,lyMode='manual',fetchId=0,lastReq=0,lastVid=null,curSong='',bdur=0,player=null,ready=false,lines=[],cur=-1,T=0,virt={on:false},bugOn=true,fsz=22,speed=30,pulse=0,dragging=false,dur=0;
 
 /* ---------- helpers ---------- */
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-const fmt=t=>{const m=Math.floor(t/60),s=(t%60).toFixed(1).padStart(4,'0');return `[${m}:${s}]`};
+const fmt=t=>{const m=Math.floor(t/60),s=(t%60).toFixed(2).padStart(5,'0');return `[${m}:${s}]`};
 const say=m=>$('msg').textContent=m;
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 /* ---------- lyrics -> timed code lines ---------- */
 function parseLyrics(){
-  const raw=$('lyr').value.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').split('\n').map(x=>x.trim()).filter(Boolean);
-  const re=/\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
-  const out=[];let offset=0;
-  for(const row of raw){
-    const om=row.match(/^\[offset:\s*([+-]?\d+)\s*\]/i);
-    if(om){offset=(+om[1])/1000;continue}
-    if(/^\[[A-Za-z#][^\]]*\]\s*$/.test(row))continue; // [ar:..] [ti:..] [by:..] etc.
-    const matches=[...row.matchAll(re)];
-    if(!matches.length){out.push({t:null,text:row.replace(/<[^>]*>/g,'').trim()});continue}
-    const text=row.replace(re,'').replace(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/g,'').replace(/\s+/g,' ').trim();
-    if(!/[\p{L}\p{N}]/u.test(text))continue; // skip blank / instrumental (♪) lines
-    for(const m of matches)out.push({t:Math.max(0,(+m[1])*60+(+m[2])+(m[3]?parseFloat('0.'+m[3]):0)-offset),text});
-  }
-  return out.filter(x=>x.t!==null||/[\p{L}\p{N}]/u.test(x.text)).sort((a,b)=>(a.t??Infinity)-(b.t??Infinity));
-}
-function build(){
-  let L=parseLyrics();
-  if(!L.length){say('No lyrics available. Paste lyrics or retry automatic search.');return false}
-  if(L.some(x=>x.t===null)){
-    const timed=L.filter(x=>x.t!==null);
-    if(timed.length){ // mixed: keep only the timed lines
-      say('Some lines had no timestamp and were skipped.');
-      L=timed;
-    }else{ // no timestamps at all: spread the lines evenly over the song
-      let total=dur;try{if(ready)total=player.getDuration()||dur}catch(e){}
-      if(!total||total<10){
-        say('Plain lyrics: load the song first (so its length is known), or add [mm:ss.xx] timestamps, then press Generate.');
-        setAutoStatus('Plain lyrics loaded — not synchronized.');
-        return false;
-      }
-      const start=Math.min(8,total*.05),span=Math.max(10,total-start-Math.min(10,total*.05));
-      L=L.map((x,i)=>({t:start+i*span/L.length,text:x.text}));
-      say('No timestamps found: lines were spread evenly over the song (approximate timing).');
+  const raw=$('lyr').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const re=/^\[?(\d+):(\d{1,2}(?:\.\d+)?)\]?\s+(.*)$/;
+  let L=raw.map(r=>{const m=r.match(re);return m?{t:+m[1]*60+ +m[2],text:m[3]}:{t:null,text:r.replace(/^\[[^\]]*\]\s*/,'')}});
+  const known=L.filter(x=>x.t!==null);
+  if(!known.length){const d=(dur||L.length*4+8)-4;L.forEach((x,i)=>x.t=2+i*(d/Math.max(1,L.length)))}
+  else{
+    let i=0;
+    while(i<L.length){
+      if(L[i].t!==null){i++;continue}
+      let a=i-1,b=i;while(b<L.length&&L[b].t===null)b++;
+      const t0=a>=0?L[a].t:0,t1=b<L.length?L[b].t:t0+(b-i+1)*4,n=b-i+(a>=0?1:0);
+      for(let k=i;k<b;k++)L[k].t=t0+(t1-t0)*((k-i+(a>=0?1:0))/(n||1)) ;
+      i=b;
     }
   }
-  const r=rng(L.length*97+13);let ln=1;
+  L.sort((a,b)=>a.t-b.t);return L;
+}
+function build(){
+  const ed=theme!=='noir',L=parseLyrics(),r=rng(L.length*97+13);let ln=1;tabName();
   const depth=[0,1,2,2,1,0];
   lines=L.map((x,i)=>{
     const t=x.text.replace(/"/g,"'"),nm=(t.match(/[a-z]+/i)||['x'])[0].toLowerCase(),q='"'+t+'"';
-    const tp=[
+    const tp=(ed?[
+      [['v','wake_up'],['o','('],['s',q],['o',')']],
+      [['v','you'],['o','.'],['f','hold_me'],['o','('],['s',q],['o',')']],
+      [['k','if '],['v','heart'],['o','.'],['f','remembers'],['o','('],['s',q],['o','):']],
+      [['k','while '],['f','thinking_of'],['o','('],['i','you'],['o','): '],['c','# '+t]],
+      [['k','return '],['s',q]],
+      [['v',nm],['o',' = '],['s',q]]
+    ]:[
       [['k','const '],['v',nm],['o',' = '],['s',q],['o',';']],
       [['v','remember'],['o','('],['s',q],['o',');']],
       [['k','if '],['o','('],['v','love'],['o',' === '],['y','true'],['o',') '],['v','say'],['o','('],['s',q],['o',');']],
       [['c','// '+t]],
       [['k','return '],['s',q],['o',';']],
       [['k','await '],['v','heart'],['o','.'],['v','feel'],['o','('],['s',q],['o',') }']]
-    ][(i+Math.floor(r()*3))%6];
+    ])[(i+Math.floor(r()*3))%6];
     ln+=1+Math.floor(r()*3);
-    return{t:x.t,text:x.text,segs:tp,len:tp.reduce((a,s)=>a+s[1].length,0),d:depth[i%6],n:String(ln).padStart(2,'0')};
+    return{t:x.t,segs:tp,len:tp.reduce((a,s)=>a+s[1].length,0),d:depth[i%6],n:String(ln).padStart(2,'0')};
   });
-  bdur=dur;codeEl.innerHTML='';Object.keys(els).forEach(k=>{els[k].remove();delete els[k]});cur=-1;
-  lyricsMode='synced';
-  return true;
+  bdur=dur;Object.keys(els).forEach(k=>{els[k].remove();delete els[k]});cur=-1;
 }
 
 /* ---------- YouTube ---------- */
 const vid=u=>{const m=u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:/^[\w-]{11}$/.test(u.trim())?u.trim():null};
-function setAutoStatus(text){$('autoStatus').textContent='// Auto Lyrics: '+text}
 function loadYT(cb){
   if(window.YT&&YT.Player)return cb();
   window.onYouTubeIframeAPIReady=cb;
   const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';
-  s.onerror=()=>{say('Could not load the YouTube API. Check your connection.');setAutoStatus('YouTube player unavailable')};
+  s.onerror=()=>say('Could not load the YouTube API (offline?). Using the built-in clock.');
   document.head.appendChild(s);
 }
-function loadVideo(id,autoplay=false){
-  if(player&&ready){
-    lastLookupVideoId='';
-    player.loadVideoById(id);
-    if(autoplay) setTimeout(()=>{try{player.playVideo()}catch(e){}},400);
-    return;
-  }
-  ready=false;
+function loadVideo(id){
   loadYT(()=>{
-    if(player&&ready){player.loadVideoById(id);if(autoplay)player.playVideo();return}
+    if(player&&ready){player.loadVideoById(id);return}
+    ready=false;
     player=new YT.Player('yt',{videoId:id,playerVars:{playsinline:1,rel:0,modestbranding:1},events:{
-      onReady:()=>{ready=true;virt.on=false;updTitle();dur=player.getDuration()||0;detectAndFetch();say('Player ready. Lyrics lookup started.');if(autoplay)player.playVideo()},
-      onStateChange:()=>{updTitle();dur=player.getDuration()||dur;$('play').textContent=player.getPlayerState()===1?'❚❚ Pause':'▶ Play';detectAndFetch()},
-      onError:e=>{say('YouTube error '+e.data+': this video may block embedding.');setAutoStatus('Video cannot be played here')}
-    }});
+      onReady:()=>{ready=true;virt.on=false;updTitle();say('Player ready. Press Play.')},
+      onStateChange:()=>{updTitle();detect();dur=player.getDuration()||dur;if(dur&&Math.abs(dur-bdur)>1&&!/\[\d+:\d/.test($('lyr').value))build();$('play').textContent=player.getPlayerState()===1?'❚❚ Pause':'▶ Play'},
+      onError:e=>say('YouTube error '+e.data+': this video may block embedding.')}});
   });
 }
-function updTitle(){
-  try{
-    const t=player.getVideoData().title;
-    if(t){$('title').textContent='// '+t;$('hud').textContent='// '+t}
-  }catch(e){}
-}
+function updTitle(){try{const t=player.getVideoData().title;if(t){$('title').textContent='// '+t;$('hud').textContent='// '+t}}catch(e){}}
 const playing=()=>ready?player.getPlayerState()===1:virt.on;
 function toggle(){
-  const u=$('url').value.trim();
-  if(!ready&&u){
-    const id=vid(u);
-    if(id){loadVideo(id,true);$('play').textContent='❚❚ Pause';say('Loading YouTube video…');return}
-    say('That does not look like a YouTube URL.');return;
-  }
   if(ready){playing()?player.pauseVideo():player.playVideo()}
   else{virt.on=!virt.on;$('play').textContent=virt.on?'❚❚ Pause':'▶ Play'}
 }
 function seekTo(t){if(ready)player.seekTo(t,true);else T=t}
-
-/* ---------- LRCLIB automatic lookup ---------- */
-const norm=s=>(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-function parseVideoTitle(raw){
-  let clean=(raw||'').replace(/\s*[\[(](official\s*)?(audio|video|music video|lyrics?|visuali[sz]er|hd|4k)[^\])]*[\])]/ig,'')
-    .replace(/\s*[\[(](official|lyrics?|visuali[sz]er|hd|4k)[^\])]*[\])]/ig,'')
-    .replace(/\s*-\s*(official audio|official video|lyrics?|visuali[sz]er).*$/i,'').trim();
-  const sep=clean.match(/^(.+?)\s[-–—]\s(.+)$/);
-  if(sep)return {artist:sep[1].trim(),track:sep[2].trim(),certain:true};
-  const by=clean.match(/^(.+?)\s+by\s+(.+)$/i);
-  if(by)return {track:by[1].trim(),artist:by[2].trim(),certain:true};
-  return {artist:'',track:clean,certain:false};
-}
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function apiJSON(url){
-  for(let attempt=0;attempt<2;attempt++){
-    const res=await fetch(url,{headers:{'X-User-Agent':'CodeLyrics/2.0 (GitHub Pages)'}});
-    if((res.status===429||res.status===503)&&attempt===0){
-      const wait=Math.max(1,Number(res.headers.get('Retry-After'))||2);
-      await sleep(wait*1000+Math.random()*Math.min(30000,wait*300));
-      continue;
-    }
-    if(res.status===429||res.status===503)throw new Error('LRCLIB is rate limiting requests. Please wait before retrying.');
-    if(res.status===404)return null;
-    if(!res.ok)throw new Error('LRCLIB returned HTTP '+res.status);
-    const type=res.headers.get('content-type')||'';
-    if(!type.includes('json'))throw new Error('LRCLIB returned an unexpected response.');
-    return res.json();
-  }
-}
-function durationScore(a,b){
-  if(!a||!b)return 0;
-  const d=Math.abs(Number(a)-Number(b));
-  return d<=2?30:d<=5?20:d<=10?8:-20;
-}
-function candidateScore(r,artist,track,videoDuration){
-  const at=norm(r.trackName||r.name),aa=norm(r.artistName),nt=norm(track),na=norm(artist);
-  if(!at||!aa||!nt||!na)return -100;
-  const titleScore=at===nt?60:(at.includes(nt)||nt.includes(at)?28:-100);
-  const artistScore=aa===na?45:(aa.includes(na)||na.includes(aa)?18:-100);
-  if(titleScore<0||artistScore<0)return -100;
-  if(videoDuration&&r.duration&&Math.abs(Number(videoDuration)-Number(r.duration))>10)return -100;
-  let score=titleScore+artistScore+durationScore(videoDuration,r.duration);
-  if(r.syncedLyrics)score+=15;
-  return score;
-}
-async function lookupLyrics(artist,track,videoDuration,token){
-  setAutoStatus('Searching Lyrics…');
-  say('Searching LRCLIB for '+artist+' — '+track);
-  const base='https://lrclib.net/api/search';
-  const params=new URLSearchParams({track_name:track,artist_name:artist});
-  let records=await apiJSON(base+'?'+params.toString());
-  if(token!==lookupToken)return;
-  if(!Array.isArray(records)||!records.length){
-    await sleep(300);
-    records=await apiJSON(base+'?'+new URLSearchParams({q:artist+' '+track}).toString());
-  }
-  if(token!==lookupToken)return;
-  if(!Array.isArray(records)||!records.length)throw new Error('No matching lyrics found (404 / no results).');
-  const ranked=records.map(r=>({...r,_score:candidateScore(r,artist,track,videoDuration)}))
-    .filter(r=>r._score>=75)
-    .sort((a,b)=>(!!b.syncedLyrics-!!a.syncedLyrics)||b._score-a._score);
-  if(!ranked.length)throw new Error('No sufficiently accurate title, artist and duration match was found.');
-  // Fetch the best candidates by ID and verify metadata again before accepting.
-  for(const candidate of ranked.slice(0,3)){
-    await sleep(250);
-    const full=await apiJSON('https://lrclib.net/api/get/'+encodeURIComponent(candidate.id));
-    if(token!==lookupToken)return;
-    if(!full)continue;
-    const verified=candidateScore(full,artist,track,videoDuration);
-    if(verified<75)continue;
-    if(full.syncedLyrics||full.plainLyrics)return full;
-  }
-  throw new Error('Matching records had no usable lyrics.');
-}
-async function detectAndFetch(){
-  if(!ready||!player)return;
-  let data={};
-  try{data=player.getVideoData()||{}}catch(e){}
-  const videoId=data.video_id||'';
-  const title=data.title||'';
-  if(!videoId||!title||videoId===lastLookupVideoId)return;
-  lastLookupVideoId=videoId;
-  // Invalidate any previous track request before starting this video's lookup.
-  lookupToken++;
-  lookupBusy=false;
-  const parsed=parseVideoTitle(title);
-  detectedSong={...parsed,videoId,title};
-  if(!parsed.certain){
-    $('artistInput').value='';$('trackInput').value=parsed.track;
-    $('artistConfirm').hidden=false;
-    setAutoStatus('Song title detected — confirm artist to avoid a wrong match.');
-    say('Please confirm the artist so the correct lyrics can be found.');
-    return;
-  }
-  $('artistConfirm').hidden=true;
-  await runLookup(parsed.artist,parsed.track);
-}
-async function runLookup(artist,track){
-  if(!artist||!track){setAutoStatus('Artist and title are required.');return}
-  const token=++lookupToken;lookupBusy=true;
-  try{
-    const d=ready?player.getDuration():dur;
-    const record=await lookupLyrics(artist,track,d,token);
-    if(token!==lookupToken)return;
-    $('artistConfirm').hidden=true;
-    const actualTitle=record.trackName||record.name||track;
-    const actualArtist=record.artistName||artist;
-    $('title').textContent='// '+actualArtist+' — '+actualTitle;
-    if(record.syncedLyrics){
-      $('lyr').value=record.syncedLyrics;
-      dur=d||record.duration||dur;
-      if(build()){
-        T=ready?player.getCurrentTime():0;
-        setAutoStatus('Lyrics Found — synchronized LRC');
-        say('Lyrics Found: '+actualArtist+' — '+actualTitle);
-      }
-    }else if(record.plainLyrics){
-      $('lyr').value=record.plainLyrics;
-      lines=[];Object.keys(els).forEach(k=>{els[k].remove();delete els[k]});cur=-1;
-      lyricsMode='plain';
-      showPlainLyrics(record.plainLyrics);
-      setAutoStatus('Plain lyrics found — timing unavailable; not synchronized.');
-      say('Plain lyrics displayed. Timing is unavailable; add timestamps manually to synchronize.');
-    }else{
-      throw new Error('This record contains no readable lyrics.');
-    }
-  }catch(e){
-    if(token===lookupToken){
-      setAutoStatus('Lyrics not found — '+e.message);
-      say(e.message+' You can retry or use Manual Lyrics.');
-    }
-  }finally{
-    if(token===lookupToken)lookupBusy=false;
-  }
-}
-function showPlainLyrics(text){
-  codeEl.innerHTML='';
-  const rows=(text||'').split(/\r?\n/).filter(x=>x.trim());
-  rows.slice(0,80).forEach((row,i)=>{
-    const el=document.createElement('div');el.className='l';
-    const no=document.createElement('i');no.textContent=String(i+1).padStart(2,'0');
-    const span=document.createElement('span');
-    span.innerHTML='<span class="c">// </span><span class="s">"'+esc(row)+'"</span>';
-    el.append(no,span);codeEl.appendChild(el);
-  });
-  const note=document.createElement('div');note.className='l';
-  note.innerHTML='<i>--</i><span class="y">// UNSYNCED: timing unavailable</span>';
-  codeEl.appendChild(note);
-}
 
 /* ---------- code view ---------- */
 const els={};
@@ -494,49 +179,44 @@ function segHtml(l,k,cursor){
   for(const[c,s]of l.segs){if(left<=0)break;const p=s.slice(0,left);left-=p.length;out+=`<span class="${c}">${esc(p)}</span>`}
   return out+(cursor?'<span class="cu"></span>':'');
 }
-const FALL_LIFE=14; // seconds a line takes to drift from top to bottom
-function applyFall(){
-  if(!stage.classList.contains('style-fall'))return;
-  const H=codeEl.clientHeight;
-  for(const k in els){
-    const e=els[k],l=lines[k];
-    if(k==='p'||!l){e.style.top='0px';continue}
-    const p=Math.max(0,Math.min(1,(T-l.t)/FALL_LIFE));
-    e.style.top=(p*Math.max(0,H-e.offsetHeight)).toFixed(1)+'px';
-    e.style.filter='none';
-    e.style.opacity=Math.max(0,Math.min(1,(T-l.t)/.5+.15)*(1-Math.pow(p,2.2))).toFixed(3);
-  }
-}
 function renderCode(){
-  if(lyricsMode==='plain')return;
   let i=-1;for(let j=0;j<lines.length;j++){if(lines[j].t<=T)i=j;else break}
   if(i!==cur){if(i>cur)pulse=1;cur=i}
-  const lo=Math.max(0,cur-(stage.classList.contains('style-fall')?30:8)),hi=Math.max(cur,0);
-  for(const k in els)if(k<lo||k>hi||cur<0){els[k].remove();delete els[k]}
+  const lo=Math.max(0,cur-8),hi=Math.max(cur,0);
+  for(const k in els)if(k!=='p'&&(+k<lo||+k>hi||cur<0)){els[k].remove();delete els[k]}
   if(cur<0){
-    let e=els.p;if(!e){e=els.p=document.createElement('div');e.className='l cur';e.innerHTML='<i>01</i><span><span class="c">'+(lines.length?'// waiting for first line':'// paste lyrics, then press Generate')+'</span><span class="cu"></span></span>';codeEl.appendChild(e)}
-    return;
+    let e=els.p;if(!e){e=els.p=document.createElement('div');e.className='l cur';e.innerHTML='<i>01</i><span><span class="c">'+(lines.length?'// waiting for first line':'// searching / waiting for lyrics…')+'</span><span class="cu"></span></span>';codeEl.appendChild(e)}
+    place(e);return;
   }
   if(els.p){els.p.remove();delete els.p}
   for(let j=lo;j<=hi;j++){
     const l=lines[j];let e=els[j];
     if(!e){e=els[j]=document.createElement('div');e.innerHTML=`<i>${l.n}</i><span style="padding-left:${l.d*2}ch"></span>`;e._s=e.lastChild;e._k=-1;
-      const after=els[j+1];codeEl.appendChild(e);[...codeEl.children].sort((a,b)=>+a.dataset.i-+b.dataset.i);e.dataset.i=j;
-      [...codeEl.children].sort((a,b)=>a.dataset.i-b.dataset.i).forEach(c=>codeEl.appendChild(c))}
-    const plain=stage.classList.contains('plain'),len=plain?l.text.length:l.len;
-    const age=cur-j;let k=len;
+      e.className='l';e.dataset.i=j;codeEl.appendChild(e);[...codeEl.querySelectorAll('.l')].sort((a,b)=>a.dataset.i-b.dataset.i).forEach(c=>codeEl.appendChild(c))}
+    const age=cur-j;let k=l.len;
     if(age===0){
-      const nx=lines[j+1],d=Math.min(nx?nx.t-l.t:7,12),cps=Math.max(speed,len/(d*.75));
-      k=Math.min(len,Math.floor((T-l.t)*cps));
+      const nx=lines[j+1],d=Math.min(nx?nx.t-l.t:7,12),cps=Math.max(speed,l.len/(d*.75));
+      k=Math.min(l.len,Math.floor((T-l.t)*cps));
     }
-    const key=k+'|'+(age===0)+'|'+plain;
-    if(e._k!==key){e._k=key;e._s.innerHTML=segHtml(plain?{segs:[['p',l.text]]}:l,k,age===0)}
+    const key=k+'|'+(age===0);
+    if(e._k!==key){e._k=key;e._s.innerHTML=segHtml(l,k,age===0)}
     e.className='l'+(age===0?' cur':'');
     e.style.filter=age?`blur(${(age*.9).toFixed(1)}px)`:'none';
     e.style.opacity=age?Math.max(.08,1-age*.13):1;
   }
-  applyFall();
+  place(els[cur]);
 }
+/* keep the current line always visible: anchor it, stack older lines above it */
+function place(e){
+  const H=wrap.clientHeight,h=e.offsetHeight,anchor=Math.min(H*.96,Math.max(H*.6,h+H*.05));
+  const ty=anchor-(e.offsetTop+h);
+  sy+=(ty-sy)*Math.min(1,fdt*9);
+  codeEl.style.transform=`translateY(${sy.toFixed(1)}px)`;
+  const b=$('band');b.style.top=(sy+e.offsetTop-3)+'px';b.style.height=(h+6)+'px';
+}
+function tabName(){const n=$('tn');if(n)n.textContent=((curSong||'lyrics').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'lyrics')+'.py'}
+const eff=()=>theme==='fade'?((dur?T/dur:0)<.4?'elight':'edark'):theme;
+function applyTheme(){const e=eff();if(stage.dataset.th!==e)stage.dataset.th=e}
 
 /* ---------- grain ---------- */
 const gc=$('grain'),gx=gc.getContext('2d'),gd=gx.createImageData(200,200);let gf=0;
@@ -547,7 +227,7 @@ let renderer,scene,camera,beetle,legs=[],bp={x:-5,y:-2},th=0,tg={x:0,y:0},ph=0,s
 function initBeetle(){
   if(!window.THREE)return;
   try{
-    renderer=new THREE.WebGLRenderer({canvas:$('three'),alpha:true,antialias:true,preserveDrawingBuffer:true});
+    renderer=new THREE.WebGLRenderer({canvas:$('three'),alpha:true,antialias:true});
     renderer.shadowMap.enabled=true;renderer.setClearColor(0,0);
     scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(40,16/9,.1,50);camera.position.z=10;
     scene.add(new THREE.AmbientLight(0x887777,.7));
@@ -595,6 +275,78 @@ function stepBeetle(dt,t){
   glowL.intensity=1.1+Math.sin(t*4)*.4;
 }
 
+
+/* ---------- Auto lyrics: song detection + LRCLIB ---------- */
+const norm=x=>(x||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/\(.*?\)|\[.*?\]/g,' ').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+function guess(title,author){
+  const t=title.replace(/[\[(【][^\])】]*(official|audio|video|lyric|visuali[sz]er|\bhd\b|\bhq\b|4k|remaster|\bmv\b)[^\])】]*[\])】]/gi,'').replace(/\s+/g,' ').trim();
+  const m=t.split(/\s+[-–—|]\s+/);
+  if(m.length>=2)return{artist:m[0].trim(),song:m.slice(1).join(' - ').trim(),sure:true};
+  return{artist:(author||'').replace(/\s*-\s*Topic$|VEVO$/i,'').trim(),song:t,sure:false};
+}
+const stc={busy:'#ffd23f',ok:'#5be37d',warn:'#ffb347',err:'#ff6b6b'};
+function st(m,k){const e=$('ast');e.textContent=m;e.style.color=stc[k]||'#77777d'}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function api(path){            // max ~1 request/second to respect rate limits
+  const w=1100-(Date.now()-lastReq);if(w>0)await sleep(w);lastReq=Date.now();
+  const r=await fetch('https://lrclib.net/api'+path);
+  if(r.status===404)return null;if(!r.ok)throw new Error('HTTP '+r.status);return r.json();
+}
+function parseLRC(txt){
+  const out=[];
+  for(const ln of txt.split('\n')){
+    const ts=[...ln.matchAll(/\[(\d+):(\d{1,2}(?:\.\d+)?)\]/g)];if(!ts.length)continue;
+    const text=ln.replace(/\[[^\]]*\]/g,'').trim();if(!text)continue;
+    ts.forEach(m=>out.push({t:+m[1]*60+ +m[2],text}));
+  }
+  return out.sort((a,b)=>a.t-b.t);
+}
+async function autoLyrics(){
+  const id=++fetchId,artist=$('art').value.trim(),song=$('song').value.trim();
+  if(!song){st('Enter artist and song, then press Retry.','warn');return}
+  st('🔎 Searching lyrics…','busy');
+  try{
+    const clean=song.replace(/\s*[\[(].*?[\])]/g,'').trim()||song;
+    let res=await api('/search?track_name='+encodeURIComponent(clean)+'&artist_name='+encodeURIComponent(artist));
+    if(id!==fetchId)return;
+    if(!res||!res.length){res=await api('/search?q='+encodeURIComponent((artist+' '+clean).trim()));if(id!==fetchId)return}
+    const nt=norm(clean),na=norm(artist);
+    const ok=(res||[]).filter(x=>{
+      const t=norm(x.trackName),a=norm(x.artistName);
+      const tm=t===nt||(t&&nt&&(t.includes(nt)||nt.includes(t)));
+      const am=!na||a.includes(na)||na.includes(a)||na.split(' ').some(w=>w.length>2&&a.includes(w));
+      const dm=!dur||!x.duration||Math.abs(x.duration-dur)<=5;
+      return tm&&am&&dm;
+    });
+    const dd=x=>Math.abs((x.duration||dur)-dur);
+    ok.sort((a,b)=>(!!b.syncedLyrics-!!a.syncedLyrics)||(dd(a)-dd(b)));
+    let rec=ok[0];
+    if(!rec){lyMode='manual';st('❌ No matching lyrics found on LRCLIB. Fix artist/song and Retry, or use Manual.','err');return}
+    const full=await api('/get/'+rec.id);if(id!==fetchId)return;if(full)rec=full;
+    const L=rec.syncedLyrics?parseLRC(rec.syncedLyrics):[];
+    if(L.length){
+      $('lyr').value=L.map(x=>fmt(x.t)+' '+x.text).join('\n');lyMode='synced';build();
+      st('✅ Lyrics found (synced): '+rec.artistName+' – '+rec.trackName+' · '+L.length+' lines','ok');
+    }else if(rec.plainLyrics){
+      $('lyr').value=rec.plainLyrics.split('\n').map(x=>x.trim()).filter(Boolean).join('\n');lyMode='plain';build();
+      st('⚠️ Only plain lyrics found for '+rec.artistName+' – '+rec.trackName+'. Timing is NOT available: lines are spread evenly, not synced. Use ⏱ Stamp line to set real times.','warn');
+    }else{lyMode='manual';st(rec.instrumental?'This track is marked instrumental — no lyrics.':'❌ Match found but it has no lyrics. Use Manual.','warn')}
+  }catch(e){if(id===fetchId){lyMode='manual';st('⚠️ Could not reach LRCLIB ('+e.message+'). Press Retry or use Manual.','err')}}
+}
+function detect(){
+  if(!ready||manualLock)return;
+  try{
+    const d=player.getVideoData();if(!d||!d.video_id||d.video_id===lastVid)return;
+    const du=player.getDuration();if(!du)return;
+    lastVid=d.video_id;dur=du;
+    const g=guess(d.title||'',d.author);
+    $('art').value=g.artist;$('song').value=g.song;curSong=g.song;tabName();
+    if($('lyr').value.trim()&&lyMode==='manual'){st('Manual lyrics in use. Press Retry to fetch automatically.','warn');return}
+    if(g.artist){autoLyrics();if(!g.sure)say('Artist guessed from the channel name — confirm Artist/Song above and press Retry if wrong.')}
+    else st('Artist uncertain — type artist/song below, then press Retry.','warn');
+  }catch(e){}
+}
+
 /* ---------- layout ---------- */
 function resize(){
   const w=stage.clientWidth,h=stage.clientHeight;
@@ -607,66 +359,42 @@ new ResizeObserver(resize).observe(stage);
 
 /* ---------- main loop ---------- */
 let last=performance.now();
-let exportAudio=null;
 function frame(now){
-  const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(exportAudio){T=exportAudio.currentTime||0;dur=exportAudio.duration||dur}
-  else if(ready){try{T=player.getCurrentTime();dur=player.getDuration()||dur}catch(e){}}
+  const dt=Math.min(.05,(now-last)/1000);last=now;fdt=dt;applyTheme();if(ready&&now-lastDet>1000){lastDet=now;detect()}
+  if(ready){try{T=player.getCurrentTime();dur=player.getDuration()||dur}catch(e){}}
   else if(virt.on){T+=dt;const end=(lines.length?lines[lines.length-1].t:0)+8;if(T>end)T=0}
   renderCode();
   if(!dragging){const mx=dur||(lines.length?lines[lines.length-1].t+8:60);$('seek').max=mx;$('seek').value=T}
   pulse*=.93;
   const s=1.05+.025*Math.sin(now/4200)+pulse*.025;
-  cam.style.transform=`translate(${Math.sin(now/5300)*1.2}%,${Math.cos(now/6700)*1}%) rotate(${Math.sin(now/9100)*.45}deg) scale(${s})`;
+  cam.style.transform=stage.dataset.th!=='noir'?`perspective(1100px) rotateY(${-16+Math.sin(now/7000)*3}deg) rotateX(${5+Math.cos(now/8000)*1.5}deg) rotate(${-5+Math.sin(now/9100)*.8}deg) scale(${s+.08})`:`translate(${Math.sin(now/5300)*1.2}%,${Math.cos(now/6700)*1}%) rotate(${Math.sin(now/9100)*.45}deg) scale(${s})`;
   grain();
   if(hasGL){beetle.visible=bugOn;if(bugOn){stepBeetle(dt,now/1000);renderer.render(scene,camera)}else renderer.clear()}
-  if(recState&&recState.paint)recState.paint();
   requestAnimationFrame(frame);
 }
 
 /* ---------- UI ---------- */
 $('gen').onclick=()=>{
-  const u=$('url').value.trim(),id=vid(u);
-  if(!id){say('Enter a valid YouTube URL first.');return}
-  loadVideo(id,false);setAutoStatus('Loading YouTube video…');
-};
-$('play').onclick=toggle;
-$('retry').onclick=()=>{
-  if(!ready){const id=vid($('url').value.trim());if(id){loadVideo(id,false);return}}
-  lastLookupVideoId='';
-  if(detectedSong&&detectedSong.certain)runLookup(detectedSong.artist,detectedSong.track);
-  else if(detectedSong){$('artistConfirm').hidden=false;setAutoStatus('Confirm artist and title, then search.')}
-  else say('Load a YouTube video first.');
-};
-$('manual').onclick=()=>{
-  manualMode=true;$('lyr').focus();
-  setAutoStatus('Manual Lyrics mode — add [minutes:seconds] timestamps to synchronize.');
-  say('Manual mode: add timestamps to every lyric line, then press Generate Timed Lyrics.');
-};
-$('compile').onclick=()=>{
-  if(build()){
-    lyricsMode='synced';T=ready?player.getCurrentTime():0;
-    setAutoStatus('Lyrics Found — timestamps supplied manually.');
-    say('Timed lyrics compiled: '+lines.length+' lines.');
+  const u=$('url').value.trim();
+  if(u){
+    const id=vid(u);if(!id){say('That does not look like a YouTube URL.');return}
+    let have=null;try{have=ready&&player.getVideoData().video_id}catch(e){}
+    if(have!==id){lastVid=null;manualLock=false;if(lyMode!=='manual'||!$('lyr').value.trim())lyMode='auto';loadVideo(id);say('Loading video…');return}
   }
+  if($('lyr').value.trim()&&lyMode==='manual'){build();T=0;if(ready)player.seekTo(0,true);say('Manual lyrics compiled: '+lines.length+' lines.');return}
+  if(ready){lastVid=null;manualLock=false;detect();return}
+  say('Paste a YouTube URL first (or paste lyrics manually).');
 };
-$('confirmSong').onclick=()=>{
-  const artist=$('artistInput').value.trim(),track=$('trackInput').value.trim();
-  if(!artist||!track){say('Enter both artist and song title.');return}
-  if(detectedSong)detectedSong={...detectedSong,artist,track,certain:true};
-  runLookup(artist,track);
-};
-$('cancelConfirm').onclick=()=>{$('artistConfirm').hidden=true;setAutoStatus('Waiting for song details.')};
-$('stage').onclick=toggle;
+$('retry').onclick=()=>{manualLock=false;lyMode='auto';autoLyrics()};
+$('man').onclick=()=>{manualLock=true;fetchId++;lyMode='manual';st('✎ Manual mode — paste lyrics, add [m:ss] timestamps with ⏱ Stamp line, then Generate.','warn');$('lyr').focus()};
+$('lyr').addEventListener('input',()=>{lyMode='manual'});
+document.querySelectorAll('#themes button').forEach(b=>b.onclick=()=>{theme=b.dataset.t;document.querySelectorAll('#themes button').forEach(x=>x.classList.toggle('on',x===b));applyTheme();build()});
+$('play').onclick=toggle;
+stage.onclick=toggle;
 $('seek').oninput=e=>{dragging=true;T=+e.target.value};
 $('seek').onchange=e=>{seekTo(+e.target.value);dragging=false};
-const bindNum=(rng,num,min,max,apply)=>{
-  rng.oninput=()=>{num.value=rng.value;apply(+rng.value)};
-  num.oninput=()=>{const v=parseInt(num.value,10);if(isNaN(v)||v<min||v>max)return;rng.value=v;apply(v)};
-  num.onchange=()=>{let v=parseInt(num.value,10);if(isNaN(v))v=+rng.value;v=Math.max(min,Math.min(max,v));num.value=v;rng.value=v;apply(v)};
-};
-bindNum($('sp'),$('vSp'),8,90,v=>{speed=v});
-bindNum($('fs'),$('vFs'),12,44,v=>{fsz=v;resize()});
+$('sp').oninput=e=>{speed=+e.target.value;$('vSp').textContent=speed};
+$('fs').oninput=e=>{fsz=+e.target.value;$('vFs').textContent=fsz;resize()};
 $('bug').onclick=e=>{bugOn=!bugOn;e.target.textContent='🪲 Insect '+(bugOn?'ON':'OFF');e.target.classList.toggle('on',bugOn)};
 $('fsb').onclick=()=>stage.requestFullscreen&&stage.requestFullscreen();
 const ratio=p=>{stage.className=p?'port':'land';$('rp').classList.toggle('on',p);$('rl').classList.toggle('on',!p);resize()};
@@ -674,183 +402,15 @@ $('rl').onclick=()=>ratio(0);$('rp').onclick=()=>ratio(1);
 $('stamp').onclick=()=>{
   const ta=$('lyr'),v=ta.value,pos=ta.selectionStart,a=v.lastIndexOf('\n',pos-1)+1;
   let b=v.indexOf('\n',pos);if(b<0)b=v.length;
-  const row=v.slice(a,b).replace(/^\s*\[[^\]]*\]\s*/,'');
-  if(!row.trim()){say('Place the cursor on a lyric line first.');return}
-  const nl=fmt(T)+' '+row;
+  const row=v.slice(a,b).replace(/^\s*\[[^\]]*\]\s*/,''),nl=fmt(T)+' '+row;
   ta.value=v.slice(0,a)+nl+v.slice(b);
   const np=Math.min(ta.value.length,a+nl.length+1);ta.focus();ta.setSelectionRange(np,np);
-  say('Timestamp added. Press Generate when every line has a timestamp.');
+  lyMode='manual';build();
 };
-$('clr').onclick=()=>{
-  $('lyr').value=$('lyr').value.split('\n').map(r=>r.replace(/^\s*\[[^\]]*\]\s*/,'')).join('\n');
-  lines=[];Object.keys(els).forEach(k=>{els[k].remove();delete els[k]});cur=-1;
-  lyricsMode='plain';setAutoStatus('Timestamps cleared — lyrics are no longer synchronized.');
-  say('Timestamps cleared. Add them manually to synchronize.');
-};
-$('gen').insertAdjacentHTML('afterend','');
-
-function setDisplayStyle(style){
-  const allowed=[...$('styleSelect').options].map(o=>o.value);
-  const chosen=allowed.includes(style)?style:'code';
-  [...stage.classList].filter(c=>c.startsWith('style-')).forEach(c=>stage.classList.remove(c));
-  if(chosen!=='code')stage.classList.add('style-'+chosen);
-  stage.classList.toggle('plain',!['code','karaoke','center'].includes(chosen));
-  $('styleSelect').value=chosen;
-  try{localStorage.setItem('codeLyricsStyle',chosen)}catch(e){}
-}
-$('styleSelect').onchange=e=>setDisplayStyle(e.target.value);
-try{setDisplayStyle(localStorage.getItem('codeLyricsStyle')||'code')}catch(e){setDisplayStyle('code')}
-
-function downloadLyrics(kind){
-  const raw=$('lyr').value.trim();
-  if(!raw){say('No lyrics to download yet. Load a song or paste lyrics first.');return}
-  let content=raw,ext=kind;
-  if(kind==='txt'){
-    content=raw.split(/\r?\n/).map(line=>line.replace(/^\s*(?:\[\d{1,3}:\d{1,2}(?:\.\d{1,3})?\])+\s*/, '')).join('\n');
-  }else{
-    const hasTimestamp=/^\s*\[\d{1,3}:\d{1,2}(?:\.\d{1,3})?\]/m.test(raw);
-    if(!hasTimestamp){say('This lyric text has no timestamps. Download it as TXT, or add timestamps before exporting LRC.');return}
-  }
-  const base=(detectedSong?.track||detectedSong?.title||'song-lyrics').replace(/[^a-z0-9-_ ]/gi,'').trim().replace(/\s+/g,'-').slice(0,60)||'song-lyrics';
-  const blob=new Blob([content+'\n'],{type:'text/plain;charset=utf-8'});
-  const href=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=href;a.download=base+'.'+ext;document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(href),1000);
-  say('Downloaded '+base+'.'+ext);
-}
-
-
-/* ---------- lyric video export ---------- */
-/* ---------- smooth video recorder: draws the stage straight onto a canvas every frame ---------- */
-let recState=null;
-function paintStage(ctx,W,H){
-  const sw=stage.clientWidth,sh=stage.clientHeight,kx=W/sw,ky=H/sh;
-  const sr=stage.getBoundingClientRect(),ox0=sr.left+stage.clientLeft,oy0=sr.top+stage.clientTop;
-  const savedT=cam.style.transform,cm=getComputedStyle(cam).transform;
-  cam.style.transform='none'; // measure the un-moved layout, then re-apply the camera motion on the canvas
-  const R=el=>{const r=el.getBoundingClientRect();return{x:(r.left-ox0)*kx,y:(r.top-oy0)*ky,w:r.width*kx,h:r.height*ky}};
-  const colors=str=>str.match(/rgba?\([^)]*\)/g)||[];
-  const clear=c=>!c||c==='transparent'||/rgba\(\s*\d+,\s*\d+,\s*\d+,\s*0\s*\)/.test(c);
-  const shadows=str=>{if(!str||str==='none')return[];return str.split(/,(?![^(]*\))/).map(x=>{const c=colors(x)[0],n=x.replace(c||'','').match(/-?[\d.]+px/g)||[];return c?{c,x:parseFloat(n[0]||0),y:parseFloat(n[1]||0),b:parseFloat(n[2]||0)}:null}).filter(Boolean)};
-  const rg=document.createRange();
-  function drawText(node,cs,alpha){
-    const str=node.nodeValue;if(!str||!/\S/.test(str))return;
-    const fs=parseFloat(cs.fontSize)*kx;
-    ctx.font=`${cs.fontStyle} ${cs.fontWeight} ${fs}px ${cs.fontFamily}`;
-    ctx.textBaseline='middle';ctx.textAlign='left';
-    if('letterSpacing' in ctx)ctx.letterSpacing=cs.letterSpacing==='normal'?'0px':(parseFloat(cs.letterSpacing)*kx)+'px';
-    const sh=shadows(cs.textShadow);
-    const put=(t,x,y)=>{
-      ctx.fillStyle=cs.color;
-      for(const d of sh){ctx.save();ctx.shadowColor=d.c;ctx.shadowBlur=d.b*kx;ctx.shadowOffsetX=d.x*kx;ctx.shadowOffsetY=d.y*ky;ctx.fillText(t,x,y);ctx.restore()}
-      ctx.fillText(t,x,y);
-    };
-    let st=0,top=null,left=0,h=0;
-    const flush=end=>{if(top===null)return;const t=str.slice(st,end);if(t.trim())put(t,(left-ox0)*kx,(top-oy0+h/2)*ky);top=null};
-    for(let i=0;i<str.length;i++){
-      rg.setStart(node,i);rg.setEnd(node,i+1);
-      const r=rg.getBoundingClientRect();
-      if(!r.width){flush(i);continue}
-      if(top!==null&&Math.abs(r.top-top)>3)flush(i);
-      if(top===null){st=i;top=r.top;left=r.left;h=r.height}
-    }
-    flush(str.length);
-  }
-  function walk(el,alpha){
-    const cs=getComputedStyle(el);
-    if(cs.display==='none'||cs.visibility==='hidden')return;
-    const op=parseFloat(cs.opacity);alpha*=isNaN(op)?1:op;
-    if(alpha<.004)return;
-    ctx.save();ctx.globalAlpha=alpha;
-    if(cs.filter&&cs.filter!=='none'&&el!==codeEl){const m=cs.filter.match(/blur\(([\d.]+)px\)/);if(m)ctx.filter=`blur(${(+m[1]*kx).toFixed(2)}px)`}
-    const r=R(el);
-    if(cs.overflow!=='visible'){ctx.beginPath();ctx.rect(r.x,r.y,r.w,r.h);ctx.clip()}
-    const sd=shadows(cs.boxShadow)[0];
-    if(!clear(cs.backgroundColor)){ctx.save();if(sd){ctx.shadowColor=sd.c;ctx.shadowBlur=sd.b*kx}ctx.fillStyle=cs.backgroundColor;ctx.fillRect(r.x,r.y,r.w,r.h);ctx.restore()}
-    if(cs.backgroundImage.includes('linear-gradient')){const c=colors(cs.backgroundImage);if(c.length>1){const g=ctx.createLinearGradient(r.x,0,r.x+r.w,0);c.forEach((col,i)=>g.addColorStop(i/(c.length-1),col));ctx.fillStyle=g;ctx.fillRect(r.x,r.y,r.w,r.h)}}
-    const bw=parseFloat(cs.borderLeftWidth);
-    if(bw>0&&cs.borderLeftStyle!=='none'){ctx.fillStyle=cs.borderLeftColor;ctx.fillRect(r.x,r.y,bw*kx,r.h)}
-    for(const n of el.childNodes){
-      if(n.nodeType===3)drawText(n,cs,alpha);
-      else if(n.nodeType===1)walk(n,alpha);
-    }
-    ctx.restore();
-  }
-  try{
-    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.filter='none';
-    ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
-    // camera (same motion as on screen)
-    ctx.save();
-    const m=cm&&cm.match(/matrix\(([^)]+)\)/);
-    if(m){const v=m[1].split(',').map(Number),ox=sw*.5*kx,oy=sh*.55*ky;ctx.translate(ox,oy);ctx.transform(v[0],v[1],v[2],v[3],v[4]*kx,v[5]*ky);ctx.translate(-ox,-oy)}
-    walk(cam,1);
-    ctx.restore();
-    // insect
-    if(hasGL&&bugOn){try{ctx.drawImage($('three'),0,0,W,H)}catch(e){}}
-    // film grain
-    ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.07;ctx.imageSmoothingEnabled=false;ctx.drawImage($('grain'),0,0,W,H);ctx.restore();
-    // vignette
-    ctx.save();ctx.translate(W/2,H/2);ctx.scale(W/2*Math.SQRT2,H/2*Math.SQRT2);
-    const vg=ctx.createRadialGradient(0,0,0,0,0,1);vg.addColorStop(.55,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.65)');
-    ctx.fillStyle=vg;ctx.fillRect(-2,-2,4,4);ctx.restore();
-    ctx.restore();
-  }finally{cam.style.transform=savedT}
-}
-$('exportVideo').onclick=async()=>{
-  const btn=$('exportVideo'),status=$('exportStatus');
-  if(recState){
-    status.textContent='Saving…';
-    if(recState.recorder.state==='recording')recState.recorder.stop();
-    return;
-  }
-  if(!lines.length){say('Generate the lyrics first.');status.textContent='Load a song and generate the lyrics first.';return}
-  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){say('Video recording is not supported by this browser.');return}
-  let stream=null,recorder=null;
-  try{
-    const portrait=stage.classList.contains('port');
-    const width=portrait?720:1280,height=portrait?1280:720;
-    const rc=document.createElement('canvas');rc.width=width;rc.height=height;
-    const ctx=rc.getContext('2d');
-    ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);
-    stream=rc.captureStream(30);
-    const types=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
-    const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
-    recorder=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:5000000}:undefined);
-    const chunks=[];
-    recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-    const finished=new Promise((resolve,reject)=>{
-      recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||'video/webm'}));
-      recorder.onerror=()=>reject(new Error('The browser stopped recording unexpectedly.'));
-    });
-    recState={recorder,paint:()=>{try{paintStage(ctx,width,height)}catch(e){console.warn('paint failed',e)}}};
-    btn.textContent='■ Stop & Save';btn.classList.remove('p');btn.classList.add('on');
-    status.textContent='● Recording… (no sound). Press Stop & Save to finish.';
-    recState.paint();
-    recorder.start(500);
-    if(!playing())toggle();
-    const blob=await finished;
-    stream.getTracks().forEach(t=>t.stop());
-    const ext=(recorder.mimeType||'').includes('mp4')?'mp4':'webm';
-    const url=URL.createObjectURL(blob),a=document.createElement('a');
-    a.href=url;a.download='lyrics-video.'+ext;
-    document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),60000);
-    status.textContent='Done: '+ext.toUpperCase()+' video downloaded.';
-    say('Lyrics video downloaded as '+ext.toUpperCase()+'.');
-  }catch(err){
-    if(recorder&&recorder.state==='recording')recorder.stop();
-    if(stream)stream.getTracks().forEach(t=>t.stop());
-    status.textContent=err.message||'Video export failed.';
-    say(status.textContent);
-  }finally{
-    recState=null;
-    btn.textContent='● Record Video';btn.classList.add('p');btn.classList.remove('on');
-  }
-};
-
-$('lyr').addEventListener('input',()=>{if(manualMode)setAutoStatus('Manual Lyrics edited — timestamps have not been verified yet.')});
+$('clr').onclick=()=>{$('lyr').value=$('lyr').value.split('\n').map(r=>r.replace(/^\s*\[[^\]]*\]\s*/,'')).join('\n');build()};
 addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();toggle()}});
-initBeetle();resize();setAutoStatus('waiting for a YouTube song');requestAnimationFrame(frame);
+
+codeEl.insertAdjacentHTML('afterbegin','<div class="tab"><b></b><b></b><b></b><span id="tn">lyrics.py</span></div>');initBeetle();build();resize();requestAnimationFrame(frame);
 </script>
 </body>
 </html>
