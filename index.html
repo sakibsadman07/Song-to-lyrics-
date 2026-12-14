@@ -13,7 +13,7 @@ aside{background:var(--panel);border-right:1px solid var(--line);padding:14px;ov
 h1{font-size:15px;font-weight:700;color:var(--red)}h1 span{color:var(--mute);font-weight:400}
 label{color:var(--mute);font-size:11px;display:block;margin-bottom:3px}
 input[type=text],textarea{width:100%;background:#000;border:1px solid var(--line);color:var(--ink);padding:8px;font:inherit;border-radius:3px}
-textarea{height:210px;resize:vertical;line-height:1.5}
+textarea{height:105px;overscroll-behavior:auto;resize:vertical;line-height:1.5}
 input:focus,textarea:focus,button:focus-visible{outline:1px solid var(--red)}
 button{background:#151517;color:var(--ink);border:1px solid var(--line);padding:7px 10px;font:inherit;cursor:pointer;border-radius:3px}
 button:hover{border-color:var(--red)}button.p{background:var(--red);color:#000;border-color:var(--red);font-weight:700}
@@ -71,7 +71,7 @@ u{text-decoration:none;opacity:.45}
 <aside>
   <h1>code_lyrics<span>.render()</span></h1>
   <div><label>Search a song (no link needed)</label>
-  <div class="row"><input id="q" type="text" placeholder="e.g. Jaymes Young Infinity"><button id="qb" style="flex:0 0 auto" aria-label="Search">🔍 Search</button></div>
+  <div class="row"><input id="q" type="text" placeholder="Song name, or paste a YouTube link"><button id="qb" style="flex:0 0 auto" aria-label="Search">🔍 Search</button></div>
   <div id="res"></div>
   <details><summary>Free YouTube API key (optional, most reliable)</summary>
   <input id="key" type="password" autocomplete="off" placeholder="AIza… (stored only in this browser)" style="margin-top:5px">
@@ -86,10 +86,11 @@ u{text-decoration:none;opacity:.45}
 <div class="row" style="margin-top:6px"><button id="retry">↻ Retry</button><button id="man">✎ Manual</button></div></div>
 <div><label>Lyrics — one per line. Optional timestamps: [0:12.5] text</label>
   <textarea id="lyr" spellcheck="false" placeholder="Lyrics appear here automatically (LRCLIB). Or paste your own, one line per row."></textarea></div>
-  <div class="row"><button id="stamp" title="Stamp current time onto the line where your cursor is, then jump to the next line">⏱ Stamp line</button><button id="clr">Clear stamps</button></div>
+  <div class="row"><button id="stamp" title="Stamp current time onto the line where your cursor is, then jump to the next line">⏱ Stamp line</button><button id="clr">Clear stamps</button><button id="tsz" title="Make the lyrics box bigger / smaller">⤢ Size</button></div>
   <div><label>Typing speed: <b id="vSp">30</b> chars/s</label><input id="sp" type="range" min="8" max="90" value="30"></div>
   <div><label>Font size: <b id="vFs">22</b></label><input id="fs" type="range" min="12" max="44" value="22"></div>
   <div><label>Empty right space: <b id="vGp">30</b>%</label><input id="gp" type="range" min="0" max="50" value="30"></div>
+  <div><label>Camera tilt: <b id="vTl">0</b>% (0 = straight, like a screen recording)</label><input id="tl" type="range" min="0" max="100" value="0"></div>
   <div class="row"><button id="bug" class="on">🪲 Insect ON</button><button id="fsb">⛶ Fullscreen</button></div>
   <label>Animation style</label>
   <div class="row" id="anims"><button data-a="type" class="on">Type</button><button data-a="decode">Decode</button><button data-a="slide">Slide</button><button data-a="zoom">Zoom</button><button data-a="wave">Wave</button><button data-a="neon">Neon</button></div>
@@ -112,7 +113,7 @@ u{text-decoration:none;opacity:.45}
 <script>
 const $=id=>document.getElementById(id);
 const stage=$('stage'),codeEl=$('stack'),wrap=$('code'),cam=$('cam');
-let wantPlay=false,fdt=.016,lastDet=0,sy=0,theme='ematrix',manualLock=false,lyMode='manual',fetchId=0,lastReq=0,lastVid=null,curSong='',bdur=0,player=null,ready=false,lines=[],cur=-1,T=0,virt={on:false},bugOn=true,fsz=22,speed=30,pulse=0,dragging=false,dur=0;
+let tilt=0,wantPlay=false,fdt=.016,lastDet=0,sy=0,theme='ematrix',manualLock=false,lyMode='manual',fetchId=0,lastReq=0,lastVid=null,curSong='',bdur=0,player=null,ready=false,lines=[],cur=-1,T=0,virt={on:false},bugOn=true,fsz=22,speed=30,pulse=0,dragging=false,dur=0;
 
 /* ---------- helpers ---------- */
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -404,44 +405,51 @@ const decH=x=>{const d=document.createElement('textarea');d.innerHTML=x;return d
 const getKey=()=>{try{return localStorage.getItem('ytkey')||''}catch(e){return ''}};
 try{$('key').value=getKey()}catch(e){}
 $('key').onchange=e=>{try{localStorage.setItem('ytkey',e.target.value.trim())}catch(x){}};
+const tmo=(url,ms=7000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  return fetch(url,{signal:c.signal}).then(r=>{clearTimeout(t);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).catch(e=>{clearTimeout(t);throw e})};
+const invList=async()=>{try{const l=await tmo('https://api.invidious.io/instances.json?sort_type=health',6000);
+  const o=l.filter(([d,i])=>i&&i.type==='https'&&i.api&&i.cors).slice(0,6).map(([d,i])=>i.uri);if(o.length)return o}catch(e){}
+  return['https://inv.nadeko.net','https://yewtu.be','https://invidious.nerdvpn.de']};
+const pipedList=async()=>{try{const l=await tmo('https://piped-instances.kavin.rocks/',6000);const o=l.slice(0,4).map(i=>i.api_url).filter(Boolean);if(o.length)return o}catch(e){}
+  return['https://pipedapi.kavin.rocks']};
+const urlId=x=>(x.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/)||[])[1];
 async function ytSearch(q){
-  const key=$('key').value.trim()||getKey();
-  if(key){   // official YouTube Data API (free quota, CORS-enabled)
-    const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=6&q='+encodeURIComponent(q)+'&key='+encodeURIComponent(key));
-    if(!r.ok)throw new Error('API key error '+r.status+' — check the key / quota');
+  const key=$('key').value.trim()||getKey(),enc=encodeURIComponent(q);
+  if(key){
+    const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=6&q='+enc+'&key='+encodeURIComponent(key));
+    if(!r.ok)throw new Error('API key error '+r.status);
     return(await r.json()).items.map(i=>({id:i.id.videoId,title:decH(i.snippet.title),ch:decH(i.snippet.channelTitle)}));
   }
-  // keyless fallback: public Invidious servers (search only; playback is the official YouTube player)
-  for(const b of ['https://inv.nadeko.net','https://yewtu.be','https://invidious.nerdvpn.de']){
-    try{
-      const c=new AbortController(),to=setTimeout(()=>c.abort(),5000);
-      const r=await fetch(b+'/api/v1/search?type=video&q='+encodeURIComponent(q),{signal:c.signal});clearTimeout(to);
-      if(!r.ok)continue;const j=await r.json();
-      if(Array.isArray(j)&&j.length)return j.slice(0,6).map(v=>({id:v.videoId,title:v.title,ch:v.author}));
-    }catch(e){}
-  }
-  throw new Error('nosearch');
+  // no key needed: ask many public Invidious + Piped servers at once, first good answer wins
+  const [iv,pp]=await Promise.all([invList(),pipedList()]);
+  const tasks=[
+    ...iv.map(b=>tmo(b+'/api/v1/search?type=video&q='+enc).then(j=>{const o=(Array.isArray(j)?j:[]).filter(v=>v.videoId).slice(0,6).map(v=>({id:v.videoId,title:v.title,ch:v.author}));if(!o.length)throw 0;return o})),
+    ...pp.map(b=>tmo(b+'/search?filter=videos&q='+enc).then(j=>{const o=((j&&j.items)||[]).filter(v=>/watch\?v=/.test(v.url||'')).slice(0,6).map(v=>({id:v.url.split('v=')[1].slice(0,11),title:v.title,ch:v.uploaderName}));if(!o.length)throw 0;return o}))];
+  try{return await Promise.any(tasks)}catch(e){throw new Error('nosearch')}
 }
+function playId(id){$('url').value='https://youtu.be/'+id;$('res').innerHTML='';wantPlay=true;lastVid=null;manualLock=false;lyMode='auto';$('lyr').value='';$('gen').click()}
 async function doSearch(){
   const q=$('q').value.trim();if(!q)return;
-  $('res').innerHTML='';say('🔎 Searching YouTube…');
+  const id=urlId(q);if(id){playId(id);return}      // a pasted YouTube link plays directly
+  $('res').innerHTML='';say('🔎 Searching… (can take a few seconds)');
   try{
     const list=await ytSearch(q);
-    if(!list.length){say('No videos found. Try a different name.');return}
     say('Tap a result to play.');
     list.forEach(v=>{
       const b=document.createElement('button');b.className='rs';
       const im=document.createElement('img');im.src='https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg';im.alt='';
       const sp=document.createElement('span');sp.textContent=v.title;const sm=document.createElement('small');sm.textContent=v.ch;sp.appendChild(sm);
-      b.append(im,sp);
-      b.onclick=()=>{$('url').value='https://youtu.be/'+v.id;$('res').innerHTML='';wantPlay=true;lastVid=null;manualLock=false;lyMode='auto';$('lyr').value='';$('gen').click()};
-      $('res').appendChild(b);
+      b.append(im,sp);b.onclick=()=>playId(v.id);$('res').appendChild(b);
     });
   }catch(e){
-    say(e.message==='nosearch'?'Free search servers are not reachable right now. Add a free YouTube API key (open the section above) or paste a YouTube link.':'⚠️ '+e.message);
+    say(e.message==='nosearch'?'Free search servers are busy or blocked right now (YouTube gives websites no keyless search). Use the link below: pick your song there → Share → Copy link → paste it in the box above. It plays instantly.':'⚠️ '+e.message);
+    const a=document.createElement('a');a.href='https://www.youtube.com/results?search_query='+encodeURIComponent(q);a.target='_blank';a.rel='noopener';
+    a.textContent='↗ Open YouTube search for “'+q+'”';a.style.cssText='display:block;margin-top:6px;color:var(--yel)';$('res').appendChild(a);
   }
 }
-$('qb').onclick=doSearch;$('q').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch()});
+$('qb').onclick=doSearch;
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch()});
+$('q').addEventListener('input',e=>{const id=urlId(e.target.value);if(id)playId(id)});
 
 /* ---------- layout ---------- */
 function resize(){fxResize();
@@ -463,7 +471,7 @@ function frame(now){
   if(!dragging){const mx=dur||(lines.length?lines[lines.length-1].t+8:60);$('seek').max=mx;$('seek').value=T}
   pulse*=.93;
   const s=1.05+.025*Math.sin(now/4200)+pulse*(anim==='zoom'?.09:.025);
-  cam.style.transform=stage.dataset.th!=='noir'?`perspective(1100px) rotateY(${-16+Math.sin(now/7000)*3}deg) rotateX(${5+Math.cos(now/8000)*1.5}deg) rotate(${-5+Math.sin(now/9100)*.8}deg) scale(${s+.08})`:`translate(${Math.sin(now/5300)*1.2}%,${Math.cos(now/6700)*1}%) rotate(${Math.sin(now/9100)*.45}deg) scale(${s})`;
+  cam.style.transform=stage.dataset.th!=='noir'?`translate(${Math.sin(now/5300)*1.2}%,${Math.cos(now/6700)*1}%) perspective(1100px) rotateY(${((-16+Math.sin(now/7000)*3)*tilt).toFixed(2)}deg) rotateX(${((5+Math.cos(now/8000)*1.5)*tilt).toFixed(2)}deg) rotate(${((-5+Math.sin(now/9100)*.8)*tilt).toFixed(2)}deg) scale(${s+.08*tilt-.02})`:`translate(${Math.sin(now/5300)*1.2}%,${Math.cos(now/6700)*1}%) rotate(${Math.sin(now/9100)*.45}deg) scale(${s})`;
   grain();
   if(hasGL){beetle.visible=bugOn;if(bugOn){stepBeetle(dt,now/1000);renderer.render(scene,camera)}else renderer.clear()}
   requestAnimationFrame(frame);
@@ -482,6 +490,8 @@ $('gen').onclick=()=>{
   say('Paste a YouTube URL first (or paste lyrics manually).');
 };
 document.querySelectorAll('#anims button').forEach(b=>b.onclick=()=>{anim=b.dataset.a;stage.dataset.an=anim;document.querySelectorAll('#anims button').forEach(x=>x.classList.toggle('on',x===b));Object.values(els).forEach(e=>{e._k=-1})});
+$('tsz').onclick=()=>{const t=$('lyr');t.style.height=(t.offsetHeight>150?105:280)+'px'};
+$('tl').oninput=e=>{tilt=e.target.value/100;$('vTl').textContent=e.target.value};
 $('retry').onclick=()=>{manualLock=false;lyMode='auto';autoLyrics()};
 $('man').onclick=()=>{manualLock=true;fetchId++;lyMode='manual';st('✎ Manual mode — paste lyrics, add [m:ss] timestamps with ⏱ Stamp line, then Generate.','warn');$('lyr').focus()};
 $('lyr').addEventListener('input',()=>{lyMode='manual'});
